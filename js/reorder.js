@@ -15,6 +15,7 @@ export function enableReorder(box, itemSel, onChange) {
     st.grabY = st.y - r.top;
     st.dragging = true;
     st.before = items().map(i => i.dataset.id).join();
+    try { getSelection()?.removeAllRanges(); } catch {}
     el.classList.add('lift');
     box.classList.add('sorting');
     try { navigator.vibrate?.(15); } catch {}
@@ -108,6 +109,7 @@ export function enableReorder(box, itemSel, onChange) {
   }, { passive: false });
   box.addEventListener('touchend', () => { if (st?.dragging) end(); });
   box.addEventListener('touchcancel', () => { if (st?.dragging) end(); });
-  // 길게 누를 때 뜨는 메뉴(복사 등) 막기
+  // 길게 누를 때 뜨는 메뉴(복사 등)와 글자 선택 막기
   box.addEventListener('contextmenu', e => { if (e.target.closest(itemSel)) e.preventDefault(); });
+  box.addEventListener('selectstart', e => { if (e.target.closest?.(itemSel) || e.target.parentElement?.closest(itemSel)) e.preventDefault(); });
 }

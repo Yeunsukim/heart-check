@@ -150,6 +150,7 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 .tile { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
   transition: box-shadow .2s ease, opacity .2s ease; }
 .tile .ic, .tile > span:not(.soon) { opacity: .75; }
+.tile * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
 .tile.lift { z-index: 5; cursor: grabbing; opacity: .97; background: rgba(40,30,32,.9); border-color: rgba(255,79,54,.6);
   box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 2px rgba(255,79,54,.35); transition: none; }
 .tile.lift .ic, .tile.lift > span:not(.soon) { opacity: 1; }
@@ -259,7 +260,7 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 /* 화면 맨 아래에 딱 붙는 막대. 아이폰 홈 막대 영역만큼 아래 여백을 더한다 */
 .nav { position: fixed; z-index: 8; left: 0; right: 0; bottom: calc(-1 * var(--navGap, 0px));
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 6px max(8px, calc((100% - 520px) / 2)) calc(6px + env(safe-area-inset-bottom));
+  padding: 6px max(8px, calc((100% - 520px) / 2)) max(6px, calc(env(safe-area-inset-bottom) - 18px));
   background: rgba(14, 15, 18, .92); border-top: 1px solid var(--edge2);
   backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
 /* 메뉴 아래에 틈이 생겨도 빈 띠가 보이지 않게 배경을 화면 밖까지 이어 붙인다 */
