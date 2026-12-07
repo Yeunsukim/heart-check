@@ -3,6 +3,7 @@ import { judgePulse, limitsFor } from './signal.js';
 import { PulseMeter } from './pulse.js';
 import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js';
 import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js';
+import { enableReorder } from './reorder.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -145,9 +146,21 @@ function drawHome() {
       <span class="chip"><span class="dot d${last.level}"></span>${esc(lv.title)}</span>`;
     if (good.length >= 2) drawSpark($('#spark'), good.slice(-10));
   }
-  $('#tiles').innerHTML = SOON.map(([ic, name]) =>
-    `<button class="tile" disabled><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></button>`).join('');
+  $('#tiles').innerHTML = orderedSoon().map(([ic, name]) =>
+    `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></div>`).join('');
 }
+
+// 검사 칸 순서: 내가 끌어서 바꾼 순서를 핸드폰에 저장
+const ORDER_KEY = 'hc.tileOrder';
+function orderedSoon() {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(ORDER_KEY)) || []; } catch {}
+  const pos = id => { const i = saved.indexOf(id); return i < 0 ? 1e6 : i; };
+  return SOON.map((t, i) => [t, i]).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(x => x[0]);
+}
+enableReorder($('#tiles'), '.tile', ids => {
+  try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch {}
+});
 
 // 홈 카드 안의 최근 맥박 곡선
 function drawSpark(el, recs) {

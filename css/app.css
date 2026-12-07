@@ -147,8 +147,16 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 .tile .ic .material-icons { font-size: 22px; color: #ff8a70; }
 .tile .soon { position: absolute; top: 12px; right: 12px; font-size: 11px; color: var(--mute); font-weight: 700;
   padding: 3px 10px; border-radius: 999px; border: 1px solid var(--edge); }
-.tile[disabled] { cursor: default; }
-.tile[disabled] .ic, .tile[disabled] > span:not(.soon) { opacity: .7; }
+.tile { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
+  transition: box-shadow .2s ease, opacity .2s ease; }
+.tile .ic, .tile > span:not(.soon) { opacity: .75; }
+.tile.lift { z-index: 5; cursor: grabbing; opacity: .97; background: rgba(40,30,32,.9); border-color: rgba(255,79,54,.6);
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 2px rgba(255,79,54,.35); transition: none; }
+.tile.lift .ic, .tile.lift > span:not(.soon) { opacity: 1; }
+.tiles.sorting .tile:not(.lift) { opacity: .6; }
+.tile.drop { z-index: 5; }
+.hint { display: flex; align-items: center; gap: 6px; margin: -4px 0 12px; font-size: 13px; color: var(--dim); }
+.hint .material-icons { font-size: 17px; }
 
 /* ── 질문 ── */
 .q { margin-bottom: 18px; }
