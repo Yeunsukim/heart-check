@@ -46,14 +46,11 @@
   <p class="fine">하트로그는 건강 관리를 돕는 참고용이에요. 의사의 진단을 대신하지 않아요.</p>
 </section>
 
-<!-- 처음 묻기 -->
+<!-- 내 정보: 몸 그림 -->
 <section class="screen" id="s-profile">
   <h1>내 정보</h1>
-  <p class="notice" id="profileNeed" hidden><i class="material-icons">info</i>검사 전에 아래 질문을 먼저 골라 주세요. 저장하면 바로 검사 화면으로 가요.</p>
-  <p class="lead">맥박의 정상 기준은 사람마다 달라요. 아래를 골라 주시면 나에게 맞는 기준으로 판정해요. 이 정보는 이 핸드폰에만 저장돼요.</p>
-  <div id="qs"></div>
-  <button class="btn big primary" id="saveProfile"><i class="material-icons">check</i>저장하기</button>
-  <p class="warn" id="profileMsg" hidden>아직 고르지 않은 질문이 있어요.</p>
+  <p class="lead">몸의 부위를 누르면 그 부위 정보를 넣거나 고칠 수 있어요. 검사마다 나에게 맞는 기준으로 판정하는 데 쓰여요.</p>
+  <div id="profileBox"></div>
 </section>
 
 <!-- 맥박 검사 안내 -->
@@ -135,6 +132,23 @@
   <a href="#records" data-tab="records"><i class="material-icons">insights</i><span>기록</span></a>
   <a href="#profile" data-tab="profile"><i class="material-icons">person</i><span>내 정보</span></a>
 </nav>
+
+<!-- 부위 입력창 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-back"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div><h2 class="sheet-title"></h2><p class="sheet-use"></p></div>
+      <button class="sheet-close" aria-label="닫기"><i class="material-icons">close</i></button>
+    </div>
+    <p class="notice sheet-notice" hidden></p>
+    <div class="sheet-body"></div>
+    <div class="sheet-foot">
+      <p class="warn sheet-msg" hidden></p>
+      <button class="btn big primary sheet-save"><i class="material-icons">check</i>저장하기</button>
+    </div>
+  </div>
+</div>
 
 <!-- 확인 창 -->
 <div class="dlg" id="dlg" hidden>

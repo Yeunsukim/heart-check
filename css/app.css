@@ -258,6 +258,70 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 .nav a.on::before { content: ""; position: absolute; top: -7px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--grad); box-shadow: 0 0 12px rgba(255,79,54,.9); }
 body.running .nav { display: none; }
 
+/* ── 내 정보: 몸 그림 ── */
+.bodywrap { position: relative; padding: 8px 0 4px; margin-bottom: 16px; overflow: hidden; }
+.bodysvg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
+.figure { filter: drop-shadow(0 0 14px rgba(255, 79, 54, .25)); }
+.heartglow { animation: glow 1.1s ease-in-out infinite; transform-origin: 166px 146px; transform-box: view-box; }
+.spot { cursor: pointer; outline: none; }
+.spot .hit { fill: transparent; }
+.spot .dot { fill: #fff; stroke: var(--acc); stroke-width: 3; transition: r .2s; }
+.spot .halo { fill: rgba(255, 79, 54, .25); transform-box: fill-box; transform-origin: center; animation: halo 2s ease-out infinite; }
+.spot.done .dot { fill: var(--ok); stroke: #0b0c0e; }
+.spot.done .halo { fill: rgba(52, 210, 123, .2); animation: none; }
+.spot .lead { stroke: rgba(255, 255, 255, .28); stroke-width: 1; stroke-dasharray: 2 3; }
+.spot .tip { fill: rgba(255, 255, 255, .5); }
+.spot .sl { fill: #fff; font-size: 14px; font-weight: 700; font-family: inherit; }
+.spot.todo .sl { fill: #ffb6a6; }
+.spot:hover .dot, .spot:focus .dot { r: 10; }
+.spot:focus-visible .hit { stroke: #fff; stroke-width: 2; }
+@keyframes halo { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+.progress { position: absolute; top: 12px; left: 14px; font-size: 13px; color: var(--mute); font-weight: 700;
+  padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid var(--edge); }
+.progress b { color: #fff; }
+.regions { display: grid; gap: 8px; }
+.region { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 62px;
+  padding: 10px 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font: inherit; text-align: left; cursor: pointer; }
+.region .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accSoft); }
+.region .ic .material-icons { font-size: 22px; color: #ff8a70; }
+.region .rt b { display: block; font-size: 16px; }
+.region .rt small { display: block; color: var(--mute); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.region .st .material-icons { color: var(--ok); font-size: 24px; }
+.region .st em { font-style: normal; font-size: 13px; font-weight: 800; color: #fff; padding: 5px 12px; border-radius: 999px; background: var(--grad); }
+.region.done .ic { background: rgba(52, 210, 123, .14); }
+.region.done .ic .material-icons { color: var(--ok); }
+
+/* ── 아래에서 올라오는 입력창 ── */
+.sheet { position: fixed; inset: 0; z-index: 30; }
+.sheet[hidden] { display: none; }
+.sheet-back { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); opacity: 0; transition: opacity .25s; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.sheet-panel { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; max-height: 88vh; max-height: 88dvh;
+  display: flex; flex-direction: column; background: #15171b; border: 1px solid var(--edge2); border-bottom: 0; border-radius: 26px 26px 0 0;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 -20px 60px rgba(0,0,0,.6); }
+.sheet.open .sheet-back { opacity: 1; }
+.sheet.open .sheet-panel { transform: none; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 8px; }
+.sheet-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255,255,255,.2); }
+.sheet-title { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.sheet-title .material-icons { color: var(--acc); font-size: 26px; }
+.sheet-use { margin: 2px 0 0; color: var(--mute); font-size: 14px; }
+.sheet-close { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--edge2); background: rgba(255,255,255,.05); color: var(--ink); cursor: pointer; }
+.sheet .notice { margin: 4px 20px 6px; }
+.sheet-body { flex: 1; overflow-y: auto; padding: 8px 20px 8px; -webkit-overflow-scrolling: touch; }
+.sheet-body .q { padding: 14px 0; margin: 0; border-bottom: 1px solid var(--edge); }
+.sheet-body .q:last-child { border-bottom: 0; }
+.sheet-foot { padding: 10px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
+.sheet-foot .btn { margin: 0; }
+.sheet-foot .warn { margin: 0 0 8px; font-size: 15px; }
+.choices.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.numbox { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--edge2); background: rgba(255,255,255,.04); }
+.numbox:focus-within { border-color: var(--acc); }
+.numbox input { flex: 1; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 22px; font-weight: 800; outline: none; }
+.numbox span { color: var(--mute); font-weight: 700; }
+.bpbox { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.bpbox .slash { color: var(--mute); font-size: 24px; }
+
 /* ── 확인 창 ── */
 .dlg { position: fixed; inset: 0; z-index: 20; display: grid; place-items: end center; background: rgba(0, 0, 0, .65); padding: 18px; backdrop-filter: blur(4px); }
 .dlg[hidden] { display: none; }
@@ -266,6 +330,7 @@ body.running .nav { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .orb, .ecg-sweep, .sos, .btn.primary::after, .screen.on > *, .pulse-glow, .beat.on,
-  .heartbeat .ring1, .heartbeat .ring2, .heartbeat .core { animation: none !important; }
+  .heartbeat .ring1, .heartbeat .ring2, .heartbeat .core, .spot .halo, .heartglow { animation: none !important; }
+  .sheet-panel, .sheet-back { transition: none; }
   .ring-fg { transition: none; }
 }

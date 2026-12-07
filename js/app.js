@@ -1,19 +1,11 @@
 // 화면 이동과 그리기
 import { judgePulse, limitsFor } from './signal.js';
 import { PulseMeter } from './pulse.js';
-import { getProfile, saveProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-// ── 처음 묻는 질문 ──
-const QUESTIONS = [
-  { key: 'age', title: '나이가 어떻게 되세요?', opts: [['child', '18세 이하'], ['adult', '19~64세'], ['senior', '65세 이상']] },
-  { key: 'exercise', title: '운동을 꾸준히 하세요?', hint: '일주일에 3번 넘게, 숨이 찰 정도로', opts: [['yes', '예'], ['no', '아니오']] },
-  { key: 'betablocker', title: '맥박을 느리게 하는 약을 드세요?', hint: '일부 혈압약·심장약이에요. 약 이름이 "~롤"로 끝나면(예: 비소프롤롤, 카르베딜롤) 대개 해당돼요. 모르면 약 봉투를 보거나 약사에게 물어보세요.', opts: [['yes', '예'], ['no', '아니오'], ['unknown', '모르겠어요']] },
-  { key: 'risk', title: '고혈압·당뇨·뇌졸중을 겪었거나 치료 중이세요?', hint: '하나라도 해당되면 "예"', opts: [['yes', '예'], ['no', '아니오']] },
-  { key: 'pacemaker', title: '심장 박동기(페이스메이커)를 달았나요?', opts: [['yes', '예'], ['no', '아니오']] },
-];
 
 // ── 앞으로 추가할 검사 ──
 const SOON = [
@@ -85,19 +77,21 @@ const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', bord
 // ── 화면 이동 ──
 const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records'];
 let meter = null;
-let afterProfile = null; // 내 정보를 저장한 뒤 돌아갈 화면
 let shownRecord = null;
 
 function route() {
   let name = location.hash.slice(1) || 'home';
   if (!SCREENS.includes(name)) name = 'home';
-  // 내 정보가 없으면 검사를 시작할 때만 먼저 묻는다 (메뉴 이동은 막지 않는다)
-  if (!getProfile() && (name === 'pulse-intro' || name === 'pulse-run')) {
-    afterProfile = 'pulse-intro';
-    location.replace('#profile');
-    return;
+  // 맥박 검사는 "심장" 정보만 있으면 된다. 없으면 그 자리에서 심장 입력창만 띄운다
+  if ((name === 'pulse-intro' || name === 'pulse-run') && !regionDone(getProfile(), 'heart')) {
+    const back = location.hash;
+    history.replaceState(null, '', '#home');
+    name = 'home';
+    openSheet('heart', {
+      notice: '맥박 검사 전에 심장 정보를 먼저 골라 주세요. 저장하면 바로 검사 화면으로 가요.',
+      onSaved: () => { location.hash = back === '#pulse-run' ? 'pulse-intro' : back.slice(1); },
+    });
   }
-  if (name !== 'profile') afterProfile = null;
   if (name !== 'pulse-run' && meter) { meter.stop(); meter = null; }
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   // 아래 메뉴에서 지금 화면 표시
@@ -187,44 +181,9 @@ function buildEcg() {
 buildEcg();
 
 // ── 내 정보 ──
-let draft = {};
 function drawProfile() {
-  draft = { ...(getProfile() || {}) };
-  $('#profileMsg').hidden = true;
-  $('#profileNeed').hidden = !afterProfile;
-  $('#qs').innerHTML = QUESTIONS.map(q => `
-    <div class="q card">
-      <h3>${q.title}</h3>${q.hint ? `<p class="hint">${q.hint}</p>` : ''}
-      <div class="choices">${q.opts.map(([v, label]) =>
-        `<button class="choice" data-q="${q.key}" data-v="${v}" aria-pressed="${draft[q.key] === v}">
-          <i class="material-icons">${draft[q.key] === v ? 'radio_button_checked' : 'radio_button_unchecked'}</i>${label}</button>`).join('')}
-      </div>
-    </div>`).join('');
+  drawProfilePage($('#profileBox'), { onOpen: id => openSheet(id, { onSaved: drawProfile }) });
 }
-$('#qs').addEventListener('click', e => {
-  const c = e.target.closest('.choice');
-  if (!c) return;
-  draft[c.dataset.q] = c.dataset.v;
-  c.parentElement.querySelectorAll('.choice').forEach(x => {
-    const on = x === c;
-    x.setAttribute('aria-pressed', on);
-    x.querySelector('.material-icons').textContent = on ? 'radio_button_checked' : 'radio_button_unchecked';
-  });
-  // 다음 질문으로 저절로 내려가기
-  const next = c.closest('.q').nextElementSibling;
-  if (next) next.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-});
-$('#saveProfile').addEventListener('click', () => {
-  const missing = QUESTIONS.find(q => !draft[q.key]);
-  if (missing) {
-    $('#profileMsg').hidden = false;
-    document.querySelector(`.choice[data-q="${missing.key}"]`).closest('.q').scrollIntoView({ block: 'center' });
-    return;
-  }
-  saveProfile(draft);
-  location.hash = afterProfile || 'home';
-  afterProfile = null;
-});
 
 // ── 측정 ──
 const STATUS = {
@@ -314,7 +273,7 @@ function drawWave() {
 $('#stopRun').addEventListener('click', () => { if (meter) { meter.stop(); meter = null; } location.hash = 'pulse-intro'; });
 
 function showResult(segs) {
-  const profile = getProfile() || {};
+  const profile = profileForJudge(getProfile() || {});
   const j = judgePulse(segs, profile);
   // 불규칙이 처음 나오면 바로 진료 안내를 하지 않고 한 번 더 재서 확인한다.
   // 1시간 안에 잰 기록도 불규칙이었을 때만 진료 안내를 한다.
@@ -393,7 +352,7 @@ function drawTacho(el, rr) {
   const draw = () => {
     const W = el.clientWidth, H = el.clientHeight;
     const vals = rr.filter(v => v != null);
-    if (!vals.length || !W) return;
+    if (!vals.length || !W || H < 30) return;
     // 0.25초부터 시작하는 고정 눈금: 고른 박자는 고르게, 불규칙은 불규칙하게 보인다
     const lo = 250, hi = Math.max(1500, Math.max(...vals) * 1.05);
     const n = rr.length, bw = W / n;
@@ -401,7 +360,7 @@ function drawTacho(el, rr) {
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
     rr.forEach((v, i) => {
       if (v == null) return;
-      const h = ((v - lo) / (hi - lo)) * (H - 24);
+      const h = Math.max(1, ((v - lo) / (hi - lo)) * (H - 24));
       const off = Math.abs(v - avg) / avg > 0.15;
       s += `<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw * 0.7).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(3, bw * 0.3).toFixed(1)}" fill="${off ? '#ffd23f' : '#FF4F36'}"/>`;
     });
@@ -438,6 +397,7 @@ function drawTrend(box, recs) {
   const el = box.querySelector('.trendfig');
   const draw = () => {
     const W = el.clientWidth, H = el.clientHeight, pad = 26;
+    if (!W || H < 60) return;
     const v = recs.map(r => r.hr);
     const lo = Math.min(40, ...v) - 5, hi = Math.max(110, ...v) + 5;
     const x = i => pad + (i / (recs.length - 1)) * (W - pad * 2);
