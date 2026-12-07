@@ -600,3 +600,11 @@ body.camopen { overflow: hidden; }
 }
 .rp-days td:first-child { white-space: nowrap; font-size: 14px; }
 .rv-panel .row2 .btn { white-space: nowrap; font-size: 16px; gap: 6px; padding: 10px 8px; }
+/* 측정 도우미: 숫자 칸과 "다음" 버튼 사이를 띄운다 */
+#runForm { margin-bottom: 28px; }
+#runMsg { margin: -14px 0 12px; }
+.rp-share { margin-top: 18px; }
+.rp-msg { margin: 0 0 12px; }
+.rp-view { position: fixed; inset: 0; z-index: 50; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.85); }
+.rp-view img { display: block; width: 100%; max-width: 560px; margin: 0 auto 14px; border-radius: 12px; }
+.rp-view .row2 { max-width: 560px; margin: 0 auto; }

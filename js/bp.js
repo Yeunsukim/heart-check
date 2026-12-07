@@ -1,9 +1,9 @@
 // 혈압: 기록하기(사진·말·버튼), 측정 도우미, 특별 점검(7일 집 혈압·양팔 비교·누웠다 일어서기), 그래프, 병원용 요약
 // 판정 기준: 대한고혈압학회 진료지침(진료실 혈압), 집 혈압 평균은 135/85 기준
-import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208a';
-import { todaySlots, hmText } from './meds.js?v=20261208a';
-import { openPhotoReader } from './bpread.js?v=20261208a';
-import { canListen, listen } from './voice.js?v=20261208a';
+import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208b';
+import { todaySlots, hmText } from './meds.js?v=20261208b';
+import { openPhotoReader } from './bpread.js?v=20261208b';
+import { canListen, listen } from './voice.js?v=20261208b';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -796,48 +796,153 @@ export function bpHomeRow(el) {
 }
 
 // ── 병원에 보여 주기 ──
-export function drawBpReport(box) {
+// 화면 표와 사진(이미지) 둘 다 같은 자료로 만든다
+function reportData() {
   const list = getBp(), prof = getProfile() || {};
   const now = new Date(), from = new Date(now); from.setDate(now.getDate() - 13);
   const days = [...Array(14)].map((_, i) => { const d = new Date(from); d.setDate(from.getDate() + i); return dayKey(d); });
   const home = homeSit(list).filter(r => r.time >= new Date(days[0] + 'T04:00').getTime());
-  const fmt = m => (m ? `<b>${m.sys}/${m.dia}</b>${m.pulse ? `<small>${m.pulse}</small>` : ''}` : '<span class="nil">–</span>');
   const am = mean(flat(home.filter(r => part(r.time) === 'am'))), pm = mean(flat(home.filter(r => part(r.time) === 'pm'))), all = mean(flat(home));
-  const clinic = list.filter(r => r.place === 'clinic').slice(-3);
+  const bpT = m => (m ? `${m.sys}/${m.dia}` : '–');
   const vals = flat(home);
+  const by = [...vals].sort((a, b) => b.sys - a.sys || b.dia - a.dia);
   const hasMeds = getMeds().length > 0;
+  const clinic = list.filter(r => r.place === 'clinic').slice(-3);
   const tagCount = TAGS.map(([k, n]) => [n, home.filter(r => r.tags?.includes(k)).length]).filter(x => x[1]);
   const arms = lastArms(list), orth = lastOrth(list);
-  let h = `<div class="report">
-    <div class="rp-head"><h1>혈압 기록 요약</h1><p>${md(days[0])} ~ ${md(days[13])} (최근 2주) · 집에서 앉아서 잰 값 · 만든 날 ${now.toLocaleDateString('ko-KR')}</p></div>
+  const info = [];
+  if (clinic.length) info.push(`병원·약국에서 잰 혈압: ${clinic.map(r => `${r.sys}/${r.dia} (${mdT(r.time)})`).join(', ')}`);
+  if (arms) info.push(`양팔 비교 (${mdT(arms.time)}): 왼팔 ${arms.L.sys}/${arms.L.dia}, 오른팔 ${arms.R.sys}/${arms.R.dia}, 차이 ${arms.ds}`);
+  if (orth) info.push(`누웠다 일어서기 (${mdT(orth.time)}): 누워서 ${orth.lie.sys}/${orth.lie.dia}${orth.s1 ? `, 서서 1분 ${orth.s1.sys}/${orth.s1.dia}` : ''}${orth.s3 ? `, 서서 3분 ${orth.s3.sys}/${orth.s3.dia}` : ''}${orth.dizzy ? ', 어지러움 있음' : ''}`);
+  if (tagCount.length) info.push(`함께 있었던 일: ${tagCount.map(([n, c]) => `${n} ${c}번`).join(', ')}`);
+  if (hasMeds) info.push(`먹는 약: ${getMeds().map(m => `${m.name} (${m.times.map(hmText).join(', ')})`).join(' / ')}`);
+  info.push(`고혈압 치료: ${prof.htn === 'yes' ? '예' : prof.htn === 'no' ? '아니오' : '모름'} · 재는 팔: ${ARM[prof.bpArm] || '정하지 않음'}`);
+  return {
+    title: '혈압 기록 요약',
+    sub: `${md(days[0])} ~ ${md(days[13])} (최근 2주) · 집에서 앉아서 잰 값 · 만든 날 ${now.toLocaleDateString('ko-KR')}`,
+    sum: [['아침', bpT(am), am?.pulse ?? '–', am?.n ?? 0], ['저녁', bpT(pm), pm?.pulse ?? '–', pm?.n ?? 0], ['전체', bpT(all), all?.pulse ?? '–', all?.n ?? 0, true]],
+    hi: by.length ? `${by[0].sys}/${by[0].dia}` : null, lo: by.length ? `${by[by.length - 1].sys}/${by[by.length - 1].dia}` : null,
+    hasMeds,
+    days: days.map(d => {
+      const dd = home.filter(r => bpDay(r.time) === d);
+      const a = mean(flat(dd.filter(r => part(r.time) === 'am'))), p = mean(flat(dd.filter(r => part(r.time) === 'pm')));
+      const ok = hasMeds ? dayMedsOk(d) : null;
+      return { day: `${md(d)} (${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})`, am: a, pm: p, meds: ok == null ? '' : ok ? '다 먹음' : '거름' };
+    }),
+    info,
+  };
+}
+
+export function drawBpReport(box) {
+  const R = reportData();
+  const fmt = m => (m ? `<b>${m.sys}/${m.dia}</b>${m.pulse ? `<small>${m.pulse}</small>` : ''}` : '<span class="nil">–</span>');
+  box.innerHTML = `<div class="report">
+    <div class="rp-head"><h1>${R.title}</h1><p>${R.sub}</p></div>
     <table class="rp-sum"><tr><th></th><th>평균 혈압</th><th>맥박</th><th>횟수</th></tr>
-      <tr><td>아침</td><td>${am ? `${am.sys}/${am.dia}` : '–'}</td><td>${am?.pulse ?? '–'}</td><td>${am?.n ?? 0}</td></tr>
-      <tr><td>저녁</td><td>${pm ? `${pm.sys}/${pm.dia}` : '–'}</td><td>${pm?.pulse ?? '–'}</td><td>${pm?.n ?? 0}</td></tr>
-      <tr class="tot"><td>전체</td><td>${all ? `${all.sys}/${all.dia}` : '–'}</td><td>${all?.pulse ?? '–'}</td><td>${all?.n ?? 0}</td></tr>
-      ${vals.length ? (() => { const by = [...vals].sort((a, b) => b.sys - a.sys || b.dia - a.dia), hi = by[0], lo = by[by.length - 1];
-        return `<tr><td>가장 높음</td><td colspan="3">${hi.sys}/${hi.dia}</td></tr><tr><td>가장 낮음</td><td colspan="3">${lo.sys}/${lo.dia}</td></tr>`; })() : ''}
+      ${R.sum.map(([n, b, p, c, tot]) => `<tr${tot ? ' class="tot"' : ''}><td>${n}</td><td>${b}</td><td>${p}</td><td>${c}</td></tr>`).join('')}
+      ${R.hi ? `<tr><td>가장 높음</td><td colspan="3">${R.hi}</td></tr><tr><td>가장 낮음</td><td colspan="3">${R.lo}</td></tr>` : ''}
     </table>
-    <table class="rp-days"><tr><th>날짜</th><th>아침</th><th>저녁</th>${hasMeds ? '<th>약</th>' : ''}</tr>
-      ${days.map(d => {
-        const dd = home.filter(r => bpDay(r.time) === d);
-        const ok = hasMeds ? dayMedsOk(d) : null;
-        const wd = '일월화수목금토'[new Date(d + 'T12:00').getDay()];
-        return `<tr><td>${md(d)} (${wd})</td><td>${fmt(mean(flat(dd.filter(r => part(r.time) === 'am'))))}</td><td>${fmt(mean(flat(dd.filter(r => part(r.time) === 'pm'))))}</td>${hasMeds ? `<td>${ok == null ? '' : ok ? '다 먹음' : '<span class="miss">거름</span>'}</td>` : ''}</tr>`;
-      }).join('')}
+    <table class="rp-days"><tr><th>날짜</th><th>아침</th><th>저녁</th>${R.hasMeds ? '<th>약</th>' : ''}</tr>
+      ${R.days.map(d => `<tr><td>${d.day}</td><td>${fmt(d.am)}</td><td>${fmt(d.pm)}</td>${R.hasMeds ? `<td>${d.meds === '거름' ? '<span class="miss">거름</span>' : d.meds}</td>` : ''}</tr>`).join('')}
     </table>
     <p class="rp-note">숫자 옆 작은 글씨는 맥박이에요. 여러 번 잰 날은 평균이에요.</p>
-    <div class="rp-sec"><h3>그 밖의 정보</h3><ul>
-      ${clinic.length ? `<li>병원·약국에서 잰 혈압: ${clinic.map(r => `${r.sys}/${r.dia} (${new Date(r.time).getMonth() + 1}/${new Date(r.time).getDate()})`).join(', ')}</li>` : ''}
-      ${arms ? `<li>양팔 비교 (${new Date(arms.time).getMonth() + 1}/${new Date(arms.time).getDate()}): 왼팔 ${arms.L.sys}/${arms.L.dia}, 오른팔 ${arms.R.sys}/${arms.R.dia}, 차이 ${arms.ds}</li>` : ''}
-      ${orth ? `<li>누웠다 일어서기 (${new Date(orth.time).getMonth() + 1}/${new Date(orth.time).getDate()}): 누워서 ${orth.lie.sys}/${orth.lie.dia}${orth.s1 ? `, 서서 1분 ${orth.s1.sys}/${orth.s1.dia}` : ''}${orth.s3 ? `, 서서 3분 ${orth.s3.sys}/${orth.s3.dia}` : ''}${orth.dizzy ? ', 어지러움 있음' : ''}</li>` : ''}
-      ${tagCount.length ? `<li>함께 있었던 일: ${tagCount.map(([n, c]) => `${n} ${c}번`).join(', ')}</li>` : ''}
-      ${hasMeds ? `<li>먹는 약: ${getMeds().map(m => `${esc(m.name)} (${m.times.map(hmText).join(', ')})`).join(' / ')}</li>` : ''}
-      <li>고혈압 치료: ${prof.htn === 'yes' ? '예' : prof.htn === 'no' ? '아니오' : '모름'} · 재는 팔: ${ARM[prof.bpArm] || '정하지 않음'}</li>
-    </ul></div>
+    <div class="rp-sec"><h3>그 밖의 정보</h3><ul>${R.info.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
     <p class="rp-note">하트로그 앱으로 정리한 자료예요. 혈압계로 잰 값을 사용자가 넣은 기록이에요.</p>
   </div>
-  <div class="row2 noprint"><button class="btn big primary" data-print><i class="material-icons">print</i>인쇄·PDF</button><button class="btn big" data-go="bp"><i class="material-icons">arrow_back</i>돌아가기</button></div>
-  <p class="fine noprint">진료실에서 이 화면을 그대로 보여 주거나, 화면을 캡처해 두세요. "인쇄·PDF"를 누르면 종이로 뽑거나 PDF 파일로 저장할 수 있어요.</p>`;
-  box.innerHTML = h;
-  box.querySelector('[data-print]').onclick = () => window.print();
+  <button class="btn big primary rp-share" data-share><i class="material-icons">ios_share</i>사진으로 저장·보내기·인쇄</button>
+  <p class="warn rp-msg" hidden></p>
+  <button class="btn" data-go="bp"><i class="material-icons">arrow_back</i>돌아가기</button>
+  <p class="fine noprint">"사진으로 저장·보내기·인쇄"를 누르면 이 표가 사진 한 장으로 만들어져요. 나오는 창에서 <b>이미지 저장</b>(사진첩), <b>카카오톡</b>, <b>프린트</b> 중에 고르면 돼요.</p>`;
+  box.querySelector('[data-share]').onclick = async e => {
+    const btn = e.currentTarget, msg = box.querySelector('.rp-msg');
+    btn.disabled = true; msg.hidden = true;
+    try {
+      const blob = await reportImage(R);
+      const name = `혈압기록_${dayKey()}.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: '혈압 기록 요약' }); } catch (err) { if (err?.name !== 'AbortError') throw err; }
+      } else showImage(blob);
+    } catch {
+      msg.textContent = '사진을 만들지 못했어요. 이 화면을 캡처해서 보여 주세요.'; msg.hidden = false;
+    }
+    btn.disabled = false;
+  };
+}
+
+// 공유 창을 못 쓰는 곳(컴퓨터 등): 사진을 크게 띄우고 내려받기·인쇄를 할 수 있게
+function showImage(blob) {
+  const url = URL.createObjectURL(blob);
+  const ov = document.createElement('div');
+  ov.className = 'rp-view';
+  ov.innerHTML = `<img src="${url}" alt="혈압 기록 요약 사진"><div class="row2">
+    <a class="btn primary" href="${url}" download="혈압기록_${dayKey()}.png"><i class="material-icons">download</i>내려받기</a>
+    <button class="btn" data-close><i class="material-icons">close</i>닫기</button></div>`;
+  document.body.appendChild(ov);
+  ov.querySelector('[data-close]').onclick = () => { ov.remove(); URL.revokeObjectURL(url); };
+}
+
+// 요약표를 사진(PNG)으로 그리기
+async function reportImage(R) {
+  try { await document.fonts?.ready; } catch {}
+  const W = 1080, P = 64, F = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif';
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = 4000;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, cv.height);
+  const font = (sz, wt = 500) => { c.font = `${wt} ${sz}px ${F}`; };
+  const text = (t, x, y, col = '#121417', align = 'left') => { c.fillStyle = col; c.textAlign = align; c.fillText(t, x, y); };
+  const rule = y => { c.fillStyle = '#d9dce0'; c.fillRect(P, y, W - P * 2, 2); };
+  // 긴 글은 줄을 나눈다
+  const wrap = (t, x, y, maxW, lh) => {
+    let line = '';
+    for (const ch of t) {
+      if (c.measureText(line + ch).width > maxW && line) { text(line, x, y); y += lh; line = ch; } else line += ch;
+    }
+    if (line) { text(line, x, y); y += lh; }
+    return y;
+  };
+  let y = P + 40;
+  c.fillStyle = '#E8174F'; c.fillRect(P, P - 10, 120, 8);
+  font(56, 800); text(R.title, P, y + 20); y += 70;
+  font(26); y = wrap(R.sub, P, y, W - P * 2, 38) + 16;
+
+  // 평균 표
+  const cx = [P, P + 260, P + 560, P + 800];
+  font(24, 700); ['', '평균 혈압', '맥박', '횟수'].forEach((h, i) => text(h, cx[i], y, '#555b63')); y += 18; rule(y); y += 50;
+  for (const [n, b, p, cnt, tot] of R.sum) {
+    font(32, tot ? 800 : 600); text(n, cx[0], y); text(b, cx[1], y); text(String(p), cx[2], y); text(String(cnt), cx[3], y);
+    y += 22; rule(y); y += 50;
+  }
+  if (R.hi) {
+    for (const [n, v] of [['가장 높음', R.hi], ['가장 낮음', R.lo]]) { font(30, 600); text(n, cx[0], y); text(v, cx[1], y); y += 22; rule(y); y += 50; }
+  }
+  y += 24;
+
+  // 날짜별 표
+  const dx = R.hasMeds ? [P, P + 250, P + 540, P + 830] : [P, P + 300, P + 640];
+  font(24, 700); ['날짜', '아침', '저녁', ...(R.hasMeds ? ['약'] : [])].forEach((h, i) => text(h, dx[i], y, '#555b63')); y += 18; rule(y); y += 48;
+  const cell = (m, x) => {
+    if (!m) { font(30); text('–', x, y, '#b0b5bb'); return; }
+    font(32, 800); const s = `${m.sys}/${m.dia}`; text(s, x, y);
+    if (m.pulse) { const w = c.measureText(s).width; font(22, 600); text(String(m.pulse), x + w + 10, y, '#6c727b'); }
+  };
+  for (const d of R.days) {
+    font(26, 600); text(d.day, dx[0], y);
+    cell(d.am, dx[1]); cell(d.pm, dx[2]);
+    if (R.hasMeds && d.meds) { font(26, d.meds === '거름' ? 800 : 600); text(d.meds, dx[3], y, d.meds === '거름' ? '#c2410c' : '#121417'); }
+    y += 20; rule(y); y += 46;
+  }
+  font(22); text('숫자 옆 작은 글씨는 맥박이에요. 여러 번 잰 날은 평균이에요.', P, y, '#6c727b'); y += 60;
+
+  font(30, 800); text('그 밖의 정보', P, y); y += 48;
+  font(26);
+  for (const t of R.info) { text('•', P, y); y = wrap(t, P + 28, y, W - P * 2 - 28, 38) + 8; }
+  y += 20;
+  font(22); text('하트로그 앱으로 정리한 자료예요. 혈압계로 잰 값을 사용자가 넣은 기록이에요.', P, y, '#6c727b'); y += P;
+
+  const out = document.createElement('canvas');
+  out.width = W; out.height = Math.ceil(y);
+  out.getContext('2d').drawImage(cv, 0, 0);
+  return new Promise((ok, no) => out.toBlob(b => (b ? ok(b) : no(new Error('blob'))), 'image/png'));
 }

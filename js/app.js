@@ -1,12 +1,12 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208a';
-import { PulseMeter } from './pulse.js?v=20261208a';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208a';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208a';
-import { enableReorder } from './reorder.js?v=20261208a';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208a';
-import { drawPushCard, syncPush } from './push.js?v=20261208a';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208a';
+import { judgePulse, limitsFor } from './signal.js?v=20261208b';
+import { PulseMeter } from './pulse.js?v=20261208b';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208b';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208b';
+import { enableReorder } from './reorder.js?v=20261208b';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208b';
+import { drawPushCard, syncPush } from './push.js?v=20261208b';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208b';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
