@@ -1,9 +1,11 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261207f';
-import { PulseMeter } from './pulse.js?v=20261207f';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207f';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207f';
-import { enableReorder } from './reorder.js?v=20261207f';
+import { judgePulse, limitsFor } from './signal.js?v=20261207g';
+import { PulseMeter } from './pulse.js?v=20261207g';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207g';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207g';
+import { enableReorder } from './reorder.js?v=20261207g';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261207g';
+import { drawPushCard, syncPush } from './push.js?v=20261207g';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,7 +13,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // ── 앞으로 추가할 검사 ──
 const SOON = [
   ['air', '호흡수'], ['accessibility_new', '기립 검사'], ['bloodtype', '혈압 기록'], ['monitor_weight', '몸무게'],
-  ['medication', '약 먹기'], ['edit_note', '증상 일기'], ['directions_walk', '6분 걷기'], ['touch_app', '손가락 두드리기'],
+  ['edit_note', '증상 일기'], ['directions_walk', '6분 걷기'], ['touch_app', '손가락 두드리기'],
   ['face', '뇌졸중 경고 점검'], ['bedtime', '코골이·숨 멈춤'], ['hearing', '심장 소리 녹음'], ['sensors', '가슴+손가락 측정'],
   ['tag_faces', '얼굴로 맥박'], ['self_improvement', '균형 검사'],
 ];
@@ -76,7 +78,7 @@ function findingText(f, rec) {
 const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', borderline: '조금 들쭉날쭉', irregular: '불규칙' };
 
 // ── 화면 이동 ──
-const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records'];
+const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule'];
 let meter = null;
 let shownRecord = null;
 
@@ -106,7 +108,7 @@ function route() {
   document.body.classList.toggle('running', name === 'pulse-run');
   document.body.classList.toggle('calm', name === 'pulse-run');
   window.scrollTo(0, 0);
-  ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords })[name]?.();
+  ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen })[name]?.();
 }
 
 document.addEventListener('click', e => {
@@ -145,6 +147,16 @@ function drawHome() {
       ${good.length >= 2 ? '<div class="spark" id="spark"></div>' : ''}
       <span class="chip"><span class="dot d${last.level}"></span>${esc(lv.title)}</span>`;
     if (good.length >= 2) drawSpark($('#spark'), good.slice(-10));
+  }
+  // 오늘 약 요약 (약을 등록했을 때만)
+  const ms = todaySummary(now), mt = $('#medToday');
+  mt.hidden = !ms.total;
+  if (ms.total) {
+    const all = ms.done >= ms.total;
+    mt.innerHTML = `<span class="ic"><i class="material-icons">${all ? 'task_alt' : 'medication'}</i></span>
+      <span class="mt"><b>오늘 약 ${ms.done} / ${ms.total}</b><small>${all ? '오늘 약을 모두 먹었어요' : ms.next ? `다음 약 ${hmText(ms.next)}` : '아직 안 먹은 약이 있어요'}</small></span>
+      <i class="material-icons go">chevron_right</i>`;
+    mt.classList.toggle('alldone', all);
   }
   $('#tiles').innerHTML = orderedSoon().map(([ic, name]) =>
     `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></div>`).join('');
@@ -434,6 +446,12 @@ function drawTacho(el, rr) {
 }
 
 // ── 기록 ──
+// ── 일정(약) ──
+function drawScheduleScreen() {
+  drawSchedule($('#scheduleBox'), { onChange: kind => { if (kind === 'meds') syncPush(); drawPushCard($('#pushCard')); } });
+  drawPushCard($('#pushCard'));
+}
+
 function drawRecords() {
   const recs = getRecords().filter(r => r.type === 'pulse').reverse();
   $('#recList').innerHTML = recs.length ? recs.map(r => `

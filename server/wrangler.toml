@@ -1,0 +1,20 @@
+# 하트로그 약 알림 서버 설정 (Cloudflare Workers)
+name = "heartlog-push"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# 1분마다 약 시간 확인
+[triggers]
+crons = ["* * * * *"]
+
+# 알림 시간표 저장소 (database_id는 처음 만들 때 채운다)
+[[d1_databases]]
+binding = "DB"
+database_name = "heartlog-push"
+database_id = "REPLACE_ME"
+
+[vars]
+ALLOW_ORIGINS = "https://yeunsukim.github.io,http://localhost:8765"
+VAPID_PUBLIC = "BHZk8WLtiecvwnercUZH6TqnZFOxV1ME17iXSh8ucF5uSFATo3Q6TisgCHSMDaTDTnM6GhN1RUFT0_e-6zguMbg"
+VAPID_SUBJECT = "https://yeunsukim.github.io/heart-check/"
+# VAPID_PRIVATE 는 비밀값이라 여기 적지 않고 "wrangler secret put VAPID_PRIVATE"로 넣는다

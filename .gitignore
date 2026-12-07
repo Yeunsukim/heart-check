@@ -1,3 +1,6 @@
 .claude/
 node_modules/
 계획.md
+server/.secrets/
+server/.wrangler/
+server/node_modules/

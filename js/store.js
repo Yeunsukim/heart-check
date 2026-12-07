@@ -23,3 +23,28 @@ export function addRecord(rec) {
 }
 export const findRecord = id => getRecords().find(r => r.id === id);
 export const clearRecords = () => write(KR, []);
+
+// ── 약: 약 목록과 먹은 기록 ──
+// 약: { id, name, times: ['08:00', ...], days: [0..6] (0=일요일, 비어 있으면 매일) }
+// 먹은 기록: { medId, day: 'YYYY-MM-DD', time: '08:00', at: 먹은 시각 }
+const KM = 'hc.meds', KL = 'hc.medlog';
+export const getMeds = () => read(KM, []);
+export function saveMeds(list) { const ok = write(KM, list); mirrorMeds(list); return ok; }
+export const getMedLog = () => read(KL, []);
+export function setTaken(medId, day, time, taken) {
+  let all = getMedLog().filter(l => !(l.medId === medId && l.day === day && l.time === time));
+  if (taken) all.push({ medId, day, time, at: Date.now() });
+  // 1년 넘은 기록은 정리
+  const cut = dayKey(new Date(Date.now() - 400 * 864e5));
+  write(KL, all.filter(l => l.day >= cut));
+}
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// 알림 장치(sw.js)는 핸드폰 저장소를 못 읽어서, 약 목록 사본을 따로 넣어 둔다 (알림에 약 이름을 보여 주려고)
+export function mirrorMeds(list = getMeds()) {
+  if (!('caches' in self)) return;
+  caches.open('heartlog-data')
+    .then(c => c.put('./__meds.json', new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } })))
+    .catch(() => {});
+}
