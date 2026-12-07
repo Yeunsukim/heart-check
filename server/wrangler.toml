@@ -11,7 +11,7 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "heartlog-push"
-database_id = "REPLACE_ME"
+database_id = "0e990540-203f-48eb-b314-b309900f720c"
 
 [vars]
 ALLOW_ORIGINS = "https://yeunsukim.github.io,http://localhost:8765"

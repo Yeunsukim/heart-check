@@ -1,11 +1,11 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261207g';
-import { PulseMeter } from './pulse.js?v=20261207g';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207g';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207g';
-import { enableReorder } from './reorder.js?v=20261207g';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261207g';
-import { drawPushCard, syncPush } from './push.js?v=20261207g';
+import { judgePulse, limitsFor } from './signal.js?v=20261207h';
+import { PulseMeter } from './pulse.js?v=20261207h';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207h';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207h';
+import { enableReorder } from './reorder.js?v=20261207h';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261207h';
+import { drawPushCard, syncPush } from './push.js?v=20261207h';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
