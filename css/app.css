@@ -29,7 +29,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto;
-  padding: 6px 20px calc(var(--navH) + 40px + env(safe-area-inset-bottom)); }
+  padding: 6px 20px calc(var(--navH) + 28px + env(safe-area-inset-bottom)); }
 h1 { font-size: clamp(23px, 6.4vw, 28px); line-height: 1.15; margin: 20px 0 14px; font-weight: 800; letter-spacing: -0.035em; text-wrap: balance; }
 h2.sub { font-size: 17px; margin: 32px 0 12px; color: var(--mute); font-weight: 700; letter-spacing: -0.01em; }
 .eyebrow { margin: 20px 0 0; color: var(--acc); font-weight: 700; font-size: 14px; }
@@ -244,15 +244,18 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 .empty { color: var(--mute); text-align: center; padding: 18px 0; margin: 0; }
 
 /* ── 아래쪽 메뉴 ── */
-.nav { position: fixed; z-index: 8; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom));
-  width: min(calc(100% - 24px), 500px); height: var(--navH); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px;
-  border-radius: 24px; background: rgba(20, 22, 26, .78); border: 1px solid var(--edge2);
-  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
-  box-shadow: 0 20px 50px -10px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08); }
-.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 18px;
-  color: var(--mute); text-decoration: none; font-size: 12px; font-weight: 700; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s; }
-.nav a .material-icons { font-size: 24px; }
-.nav a.on { color: #fff; background: var(--grad); box-shadow: 0 8px 22px -8px rgba(255,79,54,.9); }
+/* 화면 맨 아래에 딱 붙는 막대. 아이폰 홈 막대 영역만큼 아래 여백을 더한다 */
+.nav { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 6px max(8px, calc((100% - 520px) / 2)) calc(6px + env(safe-area-inset-bottom));
+  background: rgba(14, 15, 18, .92); border-top: 1px solid var(--edge2);
+  backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+.nav a { position: relative; height: calc(var(--navH) - 12px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  color: var(--mute); text-decoration: none; font-size: 12px; font-weight: 700; -webkit-tap-highlight-color: transparent; transition: color .25s; }
+.nav a .material-icons { font-size: 24px; transition: transform .25s; }
+.nav a.on { color: #fff; }
+.nav a.on .material-icons { color: var(--acc); transform: translateY(-1px); }
+.nav a.on::before { content: ""; position: absolute; top: -7px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--grad); box-shadow: 0 0 12px rgba(255,79,54,.9); }
 body.running .nav { display: none; }
 
 /* ── 확인 창 ── */
