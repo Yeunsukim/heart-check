@@ -249,7 +249,7 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 
 /* ── 아래쪽 메뉴 ── */
 /* 화면 맨 아래에 딱 붙는 막대. 아이폰 홈 막대 영역만큼 아래 여백을 더한다 */
-.nav { position: fixed; z-index: 8; left: 0; right: 0; bottom: 0;
+.nav { position: fixed; z-index: 8; left: 0; right: 0; bottom: calc(-1 * var(--navGap, 0px));
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 6px max(8px, calc((100% - 520px) / 2)) calc(6px + env(safe-area-inset-bottom));
   background: rgba(14, 15, 18, .92); border-top: 1px solid var(--edge2);
@@ -297,6 +297,8 @@ body.running .nav { display: none; }
 .region .st em { font-style: normal; font-size: 13px; font-weight: 800; color: #fff; padding: 5px 12px; border-radius: 999px; background: var(--grad); }
 .region.done .ic { background: rgba(52, 210, 123, .14); }
 .region.done .ic .material-icons { color: var(--ok); }
+
+.diag { margin: 10px 0 0; color: #5d636b; font-size: 11px; line-height: 1.4; }
 
 /* ── 아래에서 올라오는 입력창 ── */
 .sheet { position: fixed; inset: 0; z-index: 30; }

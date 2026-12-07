@@ -170,6 +170,39 @@ function drawSpark(el, recs) {
   new ResizeObserver(draw).observe(el);
 }
 
+// ── 아래 메뉴를 화면 맨 아래에 맞추기 ──
+// 홈 화면 아이콘으로 연 아이폰 앱에서, 웹 화면이 실제 화면보다 짧게 잡혀
+// 아래에 빈 띠가 생기는 경우가 있다. 그 높이를 재서 메뉴를 그만큼 내린다.
+const probe = document.createElement('div');
+probe.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+document.body.appendChild(probe);
+export const screenInfo = {};
+function fitNav() {
+  const cs = getComputedStyle(probe);
+  const safeTop = parseFloat(cs.paddingTop) || 0, safeBottom = parseFloat(cs.paddingBottom) || 0;
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const portrait = innerHeight >= innerWidth;
+  const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  let gap = 0;
+  // 상태 표시줄 아래까지 화면을 쓰는 경우(safeTop > 0)에만, 화면과 웹 화면 높이 차이를 아래 틈으로 본다
+  if (standalone && safeTop > 0) {
+    gap = Math.round(sh - innerHeight);
+    if (gap < 0 || gap > 150) gap = 0;
+  }
+  document.documentElement.style.setProperty('--navGap', gap + 'px');
+  Object.assign(screenInfo, { standalone, screenH: sh, winH: innerHeight, vvH: Math.round(visualViewport?.height || 0), safeTop, safeBottom, gap });
+  const d = document.getElementById('diag');
+  if (d) d.textContent = diagText();
+}
+const diagText = () => {
+  const s = screenInfo;
+  return `화면 정보: ${s.standalone ? '앱' : '브라우저'} · 화면 ${s.screenH} · 창 ${s.winH} · 보이는 창 ${s.vvH} · 위 ${s.safeTop} · 아래 ${s.safeBottom} · 틈 ${s.gap}`;
+};
+fitNav();
+addEventListener('resize', fitNav);
+addEventListener('orientationchange', () => setTimeout(fitNav, 300));
+addEventListener('pageshow', fitNav);
+
 // 배경을 지나가는 심전도선 만들기
 function buildEcg() {
   const beat = x => `L${x + 70} 100 Q${x + 82} 84 ${x + 94} 100 L${x + 108} 100 L${x + 116} 116 L${x + 128} 22 L${x + 140} 160 L${x + 150} 100 L${x + 182} 100 Q${x + 206} 70 ${x + 230} 100`;
@@ -183,6 +216,10 @@ buildEcg();
 // ── 내 정보 ──
 function drawProfile() {
   drawProfilePage($('#profileBox'), { onOpen: id => openSheet(id, { onSaved: drawProfile }) });
+  // 아래 메뉴 위치 문제를 찾기 위한 임시 측정값 (문제가 풀리면 지운다)
+  const d = document.createElement('p');
+  d.id = 'diag'; d.className = 'diag'; d.textContent = diagText();
+  $('#profileBox').appendChild(d);
 }
 
 // ── 측정 ──
