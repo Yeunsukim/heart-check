@@ -138,7 +138,9 @@ body.calm .orb, body.calm .ecg { opacity: .18; }
 .row2 .btn { margin: 0; font-size: 17px; }
 
 /* ── 곧 열리는 검사 ── */
-.tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* 칸 순서가 바뀔 때 브라우저가 화면을 저절로 당기지 않게 */
+html, body, main, .tiles { overflow-anchor: none; }
+.tiles { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 92px; padding: 14px;
   border-radius: 20px; background: var(--glass); border: 1px solid var(--edge); color: var(--ink);
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);

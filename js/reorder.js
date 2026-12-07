@@ -2,6 +2,7 @@
 // 짧게 누르거나 쓸어 넘기면 평소처럼 화면이 움직이고, 길게 눌렀을 때만 옮기기가 시작된다.
 const HOLD_MS = 380;   // 이만큼 누르고 있으면 옮기기 시작
 const SLOP = 10;       // 그 전에 이만큼 움직이면 화면 넘기기로 본다
+const CORE = 0.22;     // 다른 칸의 가장자리 22%는 무시 (칸 한가운데에 와야 자리 바꿈 → 떨림 방지)
 
 export function enableReorder(box, itemSel, onChange) {
   let st = null; // 진행 중인 누르기 상태
@@ -19,17 +20,35 @@ export function enableReorder(box, itemSel, onChange) {
     el.classList.add('lift');
     box.classList.add('sorting');
     try { navigator.vibrate?.(15); } catch {}
-    follow();
-    st.raf = requestAnimationFrame(autoScroll);
+    st.raf = requestAnimationFrame(tick);
   }
 
-  // 끌고 있는 칸을 손가락 위치에 붙이고, 아래에 있는 칸과 자리를 바꾼다
+  // 화면 한 장 그릴 때마다 한 번만: 저절로 넘기기 + 칸 따라오기
+  function tick() {
+    if (!st?.dragging) return;
+    autoScroll();
+    follow();
+    st.raf = requestAnimationFrame(tick);
+  }
+
+  // 손가락 위치를 상자 안 좌표로 (움직이는 효과와 상관없는 원래 자리 기준)
+  function local() {
+    const b = box.getBoundingClientRect();
+    return { px: st.x - b.left, py: st.y - b.top };
+  }
+
   function follow() {
     const el = st.el;
-    el.style.transform = '';
-    const under = document.elementsFromPoint(st.x, st.y).find(n => n !== el && n.matches?.(itemSel) && box.contains(n));
+    const { px, py } = local();
+    // 손가락이 다른 칸의 한가운데 부분에 들어왔을 때만 자리를 바꾼다
+    const list = items();
+    const under = list.find(n => {
+      if (n === el) return false;
+      const w = n.offsetWidth, h = n.offsetHeight;
+      return px > n.offsetLeft + w * CORE && px < n.offsetLeft + w * (1 - CORE)
+          && py > n.offsetTop + h * CORE && py < n.offsetTop + h * (1 - CORE);
+    });
     if (under) {
-      const list = items();
       const from = list.indexOf(el), to = list.indexOf(under);
       const first = new Map(list.map(n => [n, n.getBoundingClientRect()]));
       if (from < to) under.after(el); else under.before(el);
@@ -41,22 +60,25 @@ export function enableReorder(box, itemSel, onChange) {
         if (!dx && !dy) continue;
         n.style.transition = 'none';
         n.style.transform = `translate(${dx}px, ${dy}px)`;
-        requestAnimationFrame(() => { n.style.transition = 'transform .22s ease'; n.style.transform = ''; });
+        n.getBoundingClientRect(); // 바로 적용
+        n.style.transition = 'transform .2s ease';
+        n.style.transform = '';
       }
     }
-    const r = el.getBoundingClientRect();
-    el.style.transform = `translate(${st.x - st.grabX - r.left}px, ${st.y - st.grabY - r.top}px) scale(1.06)`;
+    el.style.transform = `translate(${px - st.grabX - el.offsetLeft}px, ${py - st.grabY - el.offsetTop}px) scale(1.04)`;
   }
 
-  // 화면 위·아래 끝 가까이 끌면 저절로 넘기기
+  // 화면 맨 위나 아래 메뉴 바로 위까지 끌면 천천히 넘기기
   function autoScroll() {
-    if (!st?.dragging) return;
-    const edge = 110;
+    const nav = document.querySelector('.nav');
+    const head = document.querySelector('header.top');
+    const bottom = nav && nav.offsetParent !== null ? nav.getBoundingClientRect().top : innerHeight;
+    const top = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+    const edge = 60;
     let v = 0;
-    if (st.y < edge) v = -Math.ceil((edge - st.y) / 8);
-    else if (st.y > innerHeight - edge) v = Math.ceil((st.y - (innerHeight - edge)) / 8);
-    if (v) { scrollBy(0, v); follow(); }
-    st.raf = requestAnimationFrame(autoScroll);
+    if (st.y < top + edge) v = -Math.min(8, Math.ceil((top + edge - st.y) / 6));
+    else if (st.y > bottom - edge) v = Math.min(8, Math.ceil((st.y - (bottom - edge)) / 6));
+    if (v) scrollBy(0, v);
   }
 
   function end() {
@@ -82,20 +104,17 @@ export function enableReorder(box, itemSel, onChange) {
   }
 
   box.addEventListener('pointerdown', e => {
-    if (e.button > 0) return;
+    if (e.button > 0 || st) return;
     const el = e.target.closest(itemSel);
     if (!el || !box.contains(el)) return;
     st = { el, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, dragging: false };
     st.timer = setTimeout(() => { if (st && !st.dragging) begin(); }, HOLD_MS);
   });
+  // 움직임은 위치만 기억하고, 실제 그리기는 tick에서 한 번만
   addEventListener('pointermove', e => {
     if (!st || e.pointerId !== st.id) return;
     st.x = e.clientX; st.y = e.clientY;
-    if (!st.dragging) {
-      if (Math.hypot(st.x - st.sx, st.y - st.sy) > SLOP) { clearTimeout(st.timer); st = null; }
-      return;
-    }
-    follow();
+    if (!st.dragging && Math.hypot(st.x - st.sx, st.y - st.sy) > SLOP) { clearTimeout(st.timer); st = null; }
   });
   addEventListener('pointerup', end);
   // 옮기는 중에 브라우저가 손가락 추적을 끊어도(pointercancel) 아래 터치 신호로 계속한다
@@ -105,7 +124,7 @@ export function enableReorder(box, itemSel, onChange) {
     if (!st?.dragging) return;
     e.preventDefault();
     const t = e.touches[0];
-    if (t) { st.x = t.clientX; st.y = t.clientY; follow(); }
+    if (t) { st.x = t.clientX; st.y = t.clientY; }
   }, { passive: false });
   box.addEventListener('touchend', () => { if (st?.dragging) end(); });
   box.addEventListener('touchcancel', () => { if (st?.dragging) end(); });
