@@ -59,3 +59,12 @@ export const saveBp = list => write(KB, [...list].sort((a, b) => a.time - b.time
 // 7일 집 혈압 점검: { start: 'YYYY-MM-DD' }
 export const getBp7 = () => read(KB7, null);
 export const setBp7 = v => { if (v) write(KB7, v); else { try { localStorage.removeItem(KB7); } catch {} } };
+
+// ── 혈당 ──
+// { id, time, v(mg/dL), when: 'fast'|'pre'|'post1'|'post2'|'bed'|'any', tags: [], via, meal: 음식 점검 번호, food, photo }
+const KG = 'hc.glu';
+export const getGlu = () => read(KG, []);
+export const saveGlu = list => write(KG, [...list].sort((a, b) => a.time - b.time).slice(-3000));
+// 그 밖의 작은 저장값 (음식 점검 진행 중, 발 점검, 위험 점검)
+export const getKey = (k, d = null) => read(k, d);
+export const setKey = (k, v) => { if (v == null) { try { localStorage.removeItem(k); } catch {} return true; } return write(k, v); };

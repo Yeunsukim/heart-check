@@ -1,19 +1,20 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208b';
-import { PulseMeter } from './pulse.js?v=20261208b';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208b';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208b';
-import { enableReorder } from './reorder.js?v=20261208b';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208b';
-import { drawPushCard, syncPush } from './push.js?v=20261208b';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208b';
+import { judgePulse, limitsFor } from './signal.js?v=20261208c';
+import { PulseMeter } from './pulse.js?v=20261208c';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208c';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208c';
+import { enableReorder } from './reorder.js?v=20261208c';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208c';
+import { drawPushCard, syncPush } from './push.js?v=20261208c';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208c';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208c';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ── 앞으로 추가할 검사 ──
 const SOON = [
-  ['air', '호흡수'], ['accessibility_new', '기립 검사'], ['bloodtype', '혈압 기록'], ['monitor_weight', '몸무게'],
+  ['water_drop', '혈당'], ['air', '호흡수'], ['accessibility_new', '기립 검사'], ['bloodtype', '혈압 기록'], ['monitor_weight', '몸무게'],
   ['edit_note', '증상 일기'], ['directions_walk', '6분 걷기'], ['touch_app', '손가락 두드리기'],
   ['face', '뇌졸중 경고 점검'], ['bedtime', '코골이·숨 멈춤'], ['hearing', '심장 소리 녹음'], ['sensors', '가슴+손가락 측정'],
   ['tag_faces', '얼굴로 맥박'], ['self_improvement', '균형 검사'],
@@ -79,9 +80,9 @@ function findingText(f, rec) {
 const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', borderline: '조금 들쭉날쭉', irregular: '불규칙' };
 
 // ── 화면 이동 ──
-const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report'];
+const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report', 'glu', 'glu-low'];
 // 홈의 검사 칸 중 이미 열린 것: 아이콘 이름 → 화면
-const LIVE = { bloodtype: 'bp' };
+const LIVE = { bloodtype: 'bp', water_drop: 'glu' };
 let meter = null;
 let shownRecord = null;
 
@@ -100,20 +101,22 @@ function route() {
   }
   if (name !== 'pulse-run' && meter) { meter.stop(); meter = null; }
   if (name !== 'bp-run') stopBpRun();
+  if (name !== 'glu-low') stopGluLow();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   // 아래 메뉴에서 지금 화면 표시
-  const tab = name.startsWith('pulse') ? 'pulse' : name.startsWith('bp') ? 'records' : name;
+  const tab = name.startsWith('pulse') ? 'pulse' : name.startsWith('bp') || name.startsWith('glu') ? 'records' : name;
   document.querySelectorAll('.nav a').forEach(a => {
     const on = a.dataset.tab === tab;
     a.classList.toggle('on', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   // 측정 중에는 메뉴를 숨기고 배경을 차분하게
-  document.body.classList.toggle('running', name === 'pulse-run' || name === 'bp-run');
+  document.body.classList.toggle('running', name === 'pulse-run' || name === 'bp-run' || name === 'glu-low');
   document.body.classList.toggle('calm', name === 'pulse-run');
   window.scrollTo(0, 0);
   ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen,
-    bp: () => drawBp($('#bpBox')), 'bp-run': () => drawBpRun($('#bpRunBox')), 'bp-report': () => drawBpReport($('#bpReportBox')) })[name]?.();
+    bp: () => drawBp($('#bpBox')), 'bp-run': () => drawBpRun($('#bpRunBox')), 'bp-report': () => drawBpReport($('#bpReportBox')),
+    glu: () => drawGlu($('#gluBox')), 'glu-low': () => drawGluLow($('#gluLowBox')) })[name]?.();
 }
 
 document.addEventListener('click', e => {
@@ -164,6 +167,7 @@ function drawHome() {
     mt.classList.toggle('alldone', all);
   }
   bpHomeRow($('#bpToday'));
+  gluHomeRow($('#gluToday'));
   $('#tiles').innerHTML = orderedSoon().map(([ic, name]) => LIVE[ic]
     ? `<div class="tile live" role="listitem" data-id="${ic}" data-href="${LIVE[ic]}" tabindex="0" aria-label="${name} 열기"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">열림</span></div>`
     : `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></div>`).join('');
@@ -193,6 +197,7 @@ const openTile = t => { if (t?.dataset.href && !sorter.isEditing()) location.has
 $('#tiles').addEventListener('click', e => openTile(e.target.closest('.tile')));
 $('#tiles').addEventListener('keydown', e => { if (e.key === 'Enter') openTile(e.target.closest('.tile')); });
 $('#bpRunBox').addEventListener('click', e => bpRunClick(e, $('#bpRunBox')));
+$('#gluLowBox').addEventListener('click', e => gluLowClick(e, $('#gluLowBox')));
 $('#sortBtn').addEventListener('click', () => sorter.setEditing(!sorter.isEditing()));
 addEventListener('hashchange', () => { if (sorter.isEditing()) sorter.setEditing(false); });
 

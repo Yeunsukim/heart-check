@@ -17,10 +17,19 @@ function sino(w) {
   return total + cur;
 }
 
+// 한글 숫자 말을 아라비아 숫자로 (한 글자짜리 "이", "오"는 조사일 수 있어 빼고, 십·백이 들어간 것만)
+const toDigits = text => String(text || '').replace(/,/g, ' ')
+  .replace(/[영공일이삼사오육륙칠팔구십백천]{2,}/g, w => (/[십백천]/.test(w) ? ` ${sino(w)} ` : w));
+
+// 혈당처럼 숫자 하나: "백오" → 105
+export function parseOne(text, min = 20, max = 600) {
+  const m = toDigits(text).match(/\d{2,3}/g) || [];
+  const n = m.map(Number).find(v => v >= min && v <= max);
+  return n ?? null;
+}
+
 export function parseBp(text) {
-  let t = String(text || '').replace(/,/g, ' ');
-  // 한글 숫자 말을 아라비아 숫자로 (한 글자짜리 "이", "오"는 조사일 수 있어 빼고, 십·백이 들어간 것만)
-  t = t.replace(/[영공일이삼사오육륙칠팔구십백천]{2,}/g, w => (/[십백천]/.test(w) ? ` ${sino(w)} ` : w));
+  const t = toDigits(text);
   const out = { sys: null, dia: null, pulse: null };
   const nums = [];
   const re = /(\d{2,3})/g;
@@ -42,7 +51,7 @@ export function parseBp(text) {
 }
 
 // 듣기 시작. 끝나면 onDone(읽은 글, 숫자) 또는 onError(이유)
-export function listen({ onHear, onDone, onError }) {
+export function listen({ onHear, onDone, onError, parse = parseBp }) {
   const r = new Rec();
   r.lang = 'ko-KR';
   r.interimResults = true;
@@ -56,7 +65,7 @@ export function listen({ onHear, onDone, onError }) {
       // 여러 후보 중 숫자가 가장 많이 나온 것을 고른다
       let pick = res[0].transcript, pickN = -1;
       for (let j = 0; j < res.length; j++) {
-        const p = parseBp(res[j].transcript), n = [p.sys, p.dia, p.pulse].filter(v => v != null).length;
+        const p = parse(res[j].transcript), n = typeof p === 'number' ? 1 : p && typeof p === 'object' ? Object.values(p).filter(v => v != null).length : 0;
         if (n > pickN) { pickN = n; pick = res[j].transcript; }
       }
       txt += pick;
@@ -75,7 +84,7 @@ export function listen({ onHear, onDone, onError }) {
     if (over) return;
     over = true;
     const t = final || best || '';
-    if (t) onDone?.(t, parseBp(t)); else onError?.('silent');
+    if (t) onDone?.(t, parse(t)); else onError?.('silent');
   };
   try { r.start(); } catch { onError?.('fail'); }
   return { stop: () => { try { r.stop(); } catch {} } };

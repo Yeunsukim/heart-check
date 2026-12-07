@@ -1,9 +1,9 @@
 // 혈압: 기록하기(사진·말·버튼), 측정 도우미, 특별 점검(7일 집 혈압·양팔 비교·누웠다 일어서기), 그래프, 병원용 요약
 // 판정 기준: 대한고혈압학회 진료지침(진료실 혈압), 집 혈압 평균은 135/85 기준
-import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208b';
-import { todaySlots, hmText } from './meds.js?v=20261208b';
-import { openPhotoReader } from './bpread.js?v=20261208b';
-import { canListen, listen } from './voice.js?v=20261208b';
+import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208c';
+import { todaySlots, hmText } from './meds.js?v=20261208c';
+import { openPhotoReader } from './bpread.js?v=20261208c';
+import { canListen, listen } from './voice.js?v=20261208c';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -224,7 +224,7 @@ function startValues() {
 
 // ── 아래에서 올라오는 창 (약·내 정보와 같은 창을 쓴다) ──
 const SAVE_HTML = '<i class="material-icons">check</i>저장하기';
-function useSheet({ icon, title, use, body, save, onSave, onDraw }) {
+export function useSheet({ icon, title, use, body, save, onSave, onDraw }) {
   const sheet = document.getElementById('sheet');
   const bodyEl = sheet.querySelector('.sheet-body'), msg = sheet.querySelector('.sheet-msg'), btn = sheet.querySelector('.sheet-save');
   sheet.querySelector('.sheet-title').innerHTML = `<i class="material-icons">${icon}</i>${title}`;
@@ -247,9 +247,9 @@ function useSheet({ icon, title, use, body, save, onSave, onDraw }) {
   requestAnimationFrame(() => sheet.classList.add('open'));
   bodyEl.scrollTop = 0;
 }
-const oneOf = (key, opts, cur, cls = '') => `<div class="choices ${cls}">${opts.map(([v, l]) =>
+export const oneOf = (key, opts, cur, cls = '') => `<div class="choices ${cls}">${opts.map(([v, l]) =>
   `<button type="button" class="choice" data-one="${key}" data-v="${v}" aria-pressed="${cur === v}"><i class="material-icons">${cur === v ? 'radio_button_checked' : 'radio_button_unchecked'}</i>${l}</button>`).join('')}</div>`;
-const toInput = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+export const toInput = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 
 // 혈압 기록하기·고치기 창
 export function openBpSheet(rec, onSaved) {

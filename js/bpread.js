@@ -141,7 +141,7 @@ function runs(arr, minGapFn) {
   return out;
 }
 
-function decode(bin, W, H) {
+function decode(bin, W, H, mode) {
   const rowInk = new Array(H).fill(0);
   for (let y = 0; y < H; y++) { let c = 0; for (let x = 0; x < W; x++) c += bin[y * W + x]; rowInk[y] = c >= 2; }
   const bands = runs(rowInk, (a, b) => Math.max(2, 0.08 * (b[1] - a[0]))).filter(([a, b]) => b - a + 1 >= 12);
@@ -179,6 +179,13 @@ function decode(bin, W, H) {
   const byH = [...cand].sort((a, b) => b.h - a.h);
   const top2 = byH.slice(0, 2).sort((a, b) => a.y - b.y);
   const rest = byH.slice(2).sort((a, b) => b.h - a.h || b.y - a.y);
+  const decoded0 = big.reduce((s, l) => s + l.digits.filter(x => x.d != null).length, 0);
+  const failed0 = big.reduce((s, l) => s + l.digits.filter(x => x.d == null).length, 0);
+  // 혈당계: 가장 큰 숫자 하나
+  if (mode === 'one') {
+    const v = byH[0]?.n ?? null, ok = v != null && v >= 20 && v <= 600;
+    return { score: 10 * ok + decoded0 - 2 * failed0, result: { value: ok ? v : null } };
+  }
   const sys = top2[0]?.n ?? null, dia = top2[1]?.n ?? null, pulse = rest[0]?.n ?? null;
   const okS = sys != null && sys >= 60 && sys <= 260;
   const okD = dia != null && dia >= 30 && dia <= 160 && (!okS || dia < sys);
@@ -192,7 +199,7 @@ function decode(bin, W, H) {
 }
 
 // 사진(캔버스)에서 혈압 숫자 읽기 → { sys, dia, pulse } (못 읽은 칸은 null)
-export function readDisplay(src) {
+export function readDisplay(src, mode = 'bp') {
   const H = 260;
   let W = Math.round((src.width * H) / src.height);
   if (W > 520) W = 520;
@@ -215,23 +222,26 @@ export function readDisplay(src) {
     for (let i = 0; i < W * H; i++) bin[i] = c[i] > t ? 1 : 0;
     clean(bin, W, H);
     for (const s of SHEARS) {
-      const r = decode(shear(bin, W, H, s), W, H);
+      const r = decode(shear(bin, W, H, s), W, H, mode);
       if (r.score > best.score) best = r;
     }
   }
-  return best.result || { sys: null, dia: null, pulse: null };
+  return best.result || (mode === 'one' ? { value: null } : { sys: null, dia: null, pulse: null });
 }
 
 // ── 카메라 화면 ──
 // 네모 안에 혈압계 숫자 화면을 맞추고 "찍기"를 누르면 숫자를 읽는다.
-export function openPhotoReader(onResult) {
+// opts.mode: 'bp'(혈압계: 위·아래·맥박) 또는 'one'(혈당계: 숫자 하나)
+export function openPhotoReader(onResult, opts = {}) {
+  const mode = opts.mode || 'bp';
+  const what = mode === 'one' ? '혈당계' : '혈압계';
   const ov = document.createElement('div');
   ov.className = 'camov';
   ov.innerHTML = `
     <video playsinline muted autoplay></video>
     <div class="cam-shade"></div>
-    <div class="cam-frame"><i></i><i></i><i></i><i></i></div>
-    <p class="cam-hint">혈압계의 <b>숫자 화면</b>이 네모 안에 꽉 차게 맞춰 주세요.<br>불빛이 비치면 핸드폰을 살짝 기울여요.</p>
+    <div class="cam-frame ${mode === 'one' ? 'wide' : ''}"><i></i><i></i><i></i><i></i></div>
+    <p class="cam-hint">${what}의 <b>숫자 화면</b>이 네모 안에 꽉 차게 맞춰 주세요.<br>불빛이 비치면 핸드폰을 살짝 기울여요.</p>
     <div class="cam-bar">
       <button class="cam-side" data-close><i class="material-icons">close</i><span>닫기</span></button>
       <button class="cam-shot" data-shot aria-label="찍기"><i class="material-icons">photo_camera</i></button>
@@ -252,7 +262,7 @@ export function openPhotoReader(onResult) {
 
   navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
     .then(s => { stream = s; video.srcObject = s; return video.play(); })
-    .catch(() => hint('카메라를 켤 수 없어요. 아래 <b>"사진 고르기"</b>로 혈압계 화면 사진을 골라 주세요.'));
+    .catch(() => hint(`카메라를 켤 수 없어요. 아래 <b>"사진 고르기"</b>로 ${what} 화면 사진을 골라 주세요.`));
 
   // 화면에 보이는 네모 부분만 잘라 오기 (영상은 화면을 꽉 채우게 확대돼 있다)
   const grabFrame = () => {
@@ -270,14 +280,15 @@ export function openPhotoReader(onResult) {
   };
 
   const review = cv => {
-    const r = readDisplay(cv);
-    const got = [r.sys, r.dia, r.pulse].filter(v => v != null).length;
+    const r = readDisplay(cv, mode);
+    const want = mode === 'one' ? 1 : 3;
+    const got = (mode === 'one' ? [r.value] : [r.sys, r.dia, r.pulse]).filter(v => v != null).length;
     const box = ov.querySelector('.cam-review');
     const cell = (n, v) => `<div class="rv"><span>${n}</span><b>${v ?? '?'}</b></div>`;
     box.innerHTML = `<div class="rv-panel">
-      <img alt="찍은 혈압계 화면" src="${cv.toDataURL('image/jpeg', 0.8)}">
-      ${got ? `<div class="rv-nums">${cell('위', r.sys)}${cell('아래', r.dia)}${cell('맥박', r.pulse)}</div>
-        <p>${got === 3 ? '숫자를 읽었어요. 혈압계 화면과 같은지 확인해 주세요.' : '일부만 읽었어요. 못 읽은 칸(?)은 직접 맞춰 주세요.'}</p>`
+      <img alt="찍은 ${what} 화면" src="${cv.toDataURL('image/jpeg', 0.8)}">
+      ${got ? `<div class="rv-nums ${mode === 'one' ? 'one' : ''}">${mode === 'one' ? cell('혈당 mg/dL', r.value) : cell('위', r.sys) + cell('아래', r.dia) + cell('맥박', r.pulse)}</div>
+        <p>${got === want ? `숫자를 읽었어요. ${what} 화면과 같은지 확인해 주세요.` : '일부만 읽었어요. 못 읽은 칸(?)은 직접 맞춰 주세요.'}</p>`
         : '<p class="warn">숫자를 읽지 못했어요. 네모 안에 숫자 화면만 꽉 차게 맞추고, 불빛이 비치지 않게 다시 찍어 주세요.</p>'}
       <div class="row2">
         <button class="btn" data-again><i class="material-icons">replay</i>다시 찍기</button>

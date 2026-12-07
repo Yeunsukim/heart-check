@@ -1,5 +1,5 @@
 // 내 정보: 사람 몸 그림의 부위를 누르면 그 부위 정보를 넣고 고친다
-import { getProfile, saveProfile } from './store.js?v=20261208b';
+import { getProfile, saveProfile } from './store.js?v=20261208c';
 
 const YN = [['yes', '예'], ['no', '아니오']];
 

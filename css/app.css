@@ -608,3 +608,53 @@ body.camopen { overflow: hidden; }
 .rp-view { position: fixed; inset: 0; z-index: 50; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); background: rgba(0,0,0,.85); }
 .rp-view img { display: block; width: 100%; max-width: 560px; margin: 0 auto 14px; border-radius: 12px; }
 .rp-view .row2 { max-width: 560px; margin: 0 auto; }
+.cam-frame.wide { aspect-ratio: 1.3 / 1; }
+.rv-nums.one { grid-template-columns: 1fr; }
+.rv-nums.one b { font-size: 44px; }
+
+/* ── 혈당 ── */
+.medrow.due { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(255,79,54,.35); }
+.glugauge { margin: 10px 0 12px; }
+.glu-ctl { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.glu-ctl .stp { height: 72px; }
+.glu-num { position: relative; display: block; }
+.glu-num .stp-num { height: 72px; font-size: 40px; padding-bottom: 14px; }
+.glu-num small { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 12px; color: var(--mute); font-weight: 700; pointer-events: none; }
+.tir { margin: 6px 2px 4px; }
+.tir-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; color: var(--mute); font-weight: 700; }
+.tir-top b { font-size: 22px; color: #fff; }
+.tir .meter { margin: 6px 0 8px; }
+.tir .meter i { background: linear-gradient(90deg, #22B866, var(--ok)); }
+.mealcard { padding: 16px; }
+.mealcard.due { border-color: var(--acc); box-shadow: 0 0 0 2px rgba(255,79,54,.35); }
+.mc-row { display: flex; align-items: center; gap: 12px; }
+.mc-row img, .food img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
+.mc-row .ic, .food .ic { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--accSoft); flex: none; }
+.mc-row .ic .material-icons, .food .ic .material-icons { color: #ff8a70; }
+.mc-row b { display: block; font-size: 17px; }
+.mc-row small { display: block; color: var(--mute); font-size: 14px; }
+.mealcard.due .mc-row small { color: #ff8a70; font-weight: 800; }
+.mc-left { margin: 12px 0 4px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.mc-left small { font-size: 15px; color: var(--mute); margin-left: 6px; font-weight: 600; }
+.mealcard .row2 .btn { font-size: 16px; }
+.foods { padding: 14px 14px 12px; }
+.food { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--edge); }
+.food:first-child { border-top: 0; }
+.food .fd b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.food .fd small { color: var(--mute); font-size: 13px; }
+.food .rise { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.food.hi .rise { color: var(--doc); } .food.mid .rise { color: var(--care); } .food.lo .rise { color: var(--ok); }
+.foodpic { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.foodpic .mini { height: 44px; cursor: pointer; }
+.foodpic img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+.feetbox { display: grid; place-items: center; }
+.feetsvg { width: 100%; max-width: 360px; height: auto; }
+.feetsvg .sole { fill: rgba(255,138,112,.12); stroke: rgba(255,138,112,.55); stroke-width: 2; }
+.feetsvg .toe { fill: rgba(255,138,112,.18); stroke: rgba(255,138,112,.55); stroke-width: 2; }
+.feetsvg .ft-l { fill: var(--mute); font-size: 14px; font-weight: 700; }
+.fspot { cursor: pointer; }
+.fspot .hit { fill: transparent; }
+.fspot .fdot { fill: #fff; stroke: var(--acc); stroke-width: 3; }
+.fspot.yes .fdot { fill: var(--ok); stroke: #0b0c0e; }
+.fspot.no .fdot { fill: var(--sos); stroke: #0b0c0e; }
+.fspot .fmark { fill: #0b0c0e; font-size: 16px; font-weight: 900; pointer-events: none; }
