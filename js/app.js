@@ -364,7 +364,7 @@ function drawResult() {
     if (rec.relax != null) {
       const word = rec.relax >= 60 ? '편안해요' : rec.relax >= 30 ? '보통이에요' : '긴장·피로가 있어요';
       h += `<div class="card"><div class="label">몸의 긴장도 (심박변이도)</div>
-        <div style="font-size:26px;font-weight:800;margin-top:4px">${rec.relax}점 · ${word}</div>
+        <div style="font-size:20px;font-weight:800;margin-top:4px">${rec.relax}점 · ${word}</div>
         <div class="meter"><i style="width:${Math.max(4, rec.relax)}%"></i></div>
         <p class="fine" style="margin:6px 0 0">박동 간격이 자연스럽게 흔들릴수록 몸이 편안한 상태예요. 나이가 많거나 맥박을 느리게 하는 약을 먹으면 낮게 나올 수 있어서, 남과 비교하지 말고 나의 지난 기록과 비교해 보세요.</p></div>`;
     }
