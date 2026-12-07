@@ -85,12 +85,19 @@ const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', bord
 // ── 화면 이동 ──
 const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records'];
 let meter = null;
+let afterProfile = null; // 내 정보를 저장한 뒤 돌아갈 화면
 let shownRecord = null;
 
 function route() {
   let name = location.hash.slice(1) || 'home';
   if (!SCREENS.includes(name)) name = 'home';
-  if (!getProfile() && name !== 'profile') { location.replace('#profile'); return; }
+  // 내 정보가 없으면 검사를 시작할 때만 먼저 묻는다 (메뉴 이동은 막지 않는다)
+  if (!getProfile() && (name === 'pulse-intro' || name === 'pulse-run')) {
+    afterProfile = 'pulse-intro';
+    location.replace('#profile');
+    return;
+  }
+  if (name !== 'profile') afterProfile = null;
   if (name !== 'pulse-run' && meter) { meter.stop(); meter = null; }
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   // 아래 메뉴에서 지금 화면 표시
@@ -184,6 +191,7 @@ let draft = {};
 function drawProfile() {
   draft = { ...(getProfile() || {}) };
   $('#profileMsg').hidden = true;
+  $('#profileNeed').hidden = !afterProfile;
   $('#qs').innerHTML = QUESTIONS.map(q => `
     <div class="q card">
       <h3>${q.title}</h3>${q.hint ? `<p class="hint">${q.hint}</p>` : ''}
@@ -214,7 +222,8 @@ $('#saveProfile').addEventListener('click', () => {
     return;
   }
   saveProfile(draft);
-  location.hash = 'home';
+  location.hash = afterProfile || 'home';
+  afterProfile = null;
 });
 
 // ── 측정 ──
