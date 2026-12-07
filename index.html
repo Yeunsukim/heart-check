@@ -3,31 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101214">
-<title>내 심장 점검</title>
+<meta name="theme-color" content="#0B0C0E">
+<meta name="description" content="핸드폰 카메라로 맥박과 박자를 재고 기록하는 심장 건강 노트">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="하트로그">
+<title>하트로그 HeartLog</title>
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<!-- 움직이는 배경: 떠다니는 빛 + 지나가는 심전도선 -->
+<div class="bg" aria-hidden="true">
+  <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+  <svg class="ecg" viewBox="0 0 1600 200" preserveAspectRatio="none">
+    <path id="ecgBase" class="ecg-base"/>
+    <path id="ecgSweep" class="ecg-sweep"/>
+  </svg>
+  <div class="grid"></div>
+  <div class="vignette"></div>
+</div>
+
 <header class="top">
-  <a class="brand" href="#home"><i class="material-icons">monitor_heart</i><span>내 심장 점검</span></a>
+  <a class="brand" href="#home"><img src="icons/logo.svg" alt="" width="40" height="40"><span>하트로그<small>HeartLog</small></span></a>
   <a class="sos" href="tel:119"><i class="material-icons">call</i><span>119</span></a>
 </header>
 
 <main>
 <!-- 첫 화면 -->
 <section class="screen" id="s-home">
-  <h1 class="hello">오늘 심장은<br>어떤가요?</h1>
-  <div id="today" class="card rise"></div>
+  <p class="eyebrow" id="today-date"></p>
+  <h1 class="hello">오늘 심장은 어떤가요?</h1>
+  <div id="today" class="hero glass"></div>
   <button class="btn big primary" data-go="pulse-intro"><i class="material-icons">favorite</i>맥박·박자 검사 시작</button>
-  <h2 class="sub">다른 검사와 기록</h2>
+  <h2 class="sub">곧 열리는 검사</h2>
   <div class="tiles" id="tiles"></div>
-  <div class="row2">
-    <button class="btn" data-go="records"><i class="material-icons">history</i>지난 기록</button>
-    <button class="btn" data-go="profile"><i class="material-icons">person</i>내 정보</button>
-  </div>
-  <p class="fine">이 앱은 건강 관리를 돕는 참고용이에요. 의사의 진단을 대신하지 않아요.</p>
+  <p class="fine">하트로그는 건강 관리를 돕는 참고용이에요. 의사의 진단을 대신하지 않아요.</p>
 </section>
 
 <!-- 처음 묻기 -->
@@ -42,20 +58,26 @@
 <!-- 맥박 검사 안내 -->
 <section class="screen" id="s-pulse-intro">
   <h1>맥박·박자 검사</h1>
-  <div class="howto rise">
-    <svg viewBox="0 0 320 220" role="img" aria-label="핸드폰 뒷면 카메라를 손가락 끝으로 덮는 그림">
+  <div class="howto glass">
+    <svg viewBox="0 0 340 240" role="img" aria-label="핸드폰 뒷면 카메라와 플래시를 손가락 끝으로 덮는 그림">
       <defs>
-        <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF4F36" stop-opacity=".55"/><stop offset="1" stop-color="#FF4F36" stop-opacity="0"/></radialGradient>
-        <linearGradient id="ph" x1="0" x2="1"><stop offset="0" stop-color="#2a2f36"/><stop offset="1" stop-color="#1c2025"/></linearGradient>
-        <linearGradient id="fg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f0b49a"/><stop offset="1" stop-color="#d98f72"/></linearGradient>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF4F36" stop-opacity=".9"/><stop offset=".45" stop-color="#FF4F36" stop-opacity=".35"/><stop offset="1" stop-color="#FF4F36" stop-opacity="0"/></radialGradient>
+        <linearGradient id="ph" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#16191d"/></linearGradient>
+        <linearGradient id="fg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f6c4ad"/><stop offset="1" stop-color="#c97a5e"/></linearGradient>
       </defs>
-      <rect x="92" y="14" width="136" height="196" rx="22" fill="url(#ph)" stroke="#3a4048" stroke-width="2"/>
-      <rect x="108" y="30" width="58" height="58" rx="14" fill="#15181c" stroke="#3a4048"/>
-      <circle cx="124" cy="46" r="9" fill="#0c0e10" stroke="#4a515a" stroke-width="2"/>
-      <circle cx="148" cy="46" r="5" fill="#fff6c8"/>
-      <circle cx="136" cy="56" r="58" fill="url(#glow)" class="pulse-glow"/>
-      <path d="M40 190 C60 120 96 70 132 40 C146 30 162 38 158 54 C150 84 120 118 108 210 Z" fill="url(#fg)" stroke="#b9765c" stroke-width="2"/>
-      <path d="M150 42 q6 6 2 14" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>
+      <rect x="96" y="12" width="148" height="216" rx="30" fill="url(#ph)" stroke="#4b525c" stroke-width="2"/>
+      <rect x="112" y="28" width="76" height="76" rx="20" fill="#0f1114" stroke="#2c3138" stroke-width="2"/>
+      <circle cx="134" cy="50" r="13" fill="#05070a" stroke="#3d444d" stroke-width="3"/>
+      <circle cx="134" cy="84" r="13" fill="#05070a" stroke="#3d444d" stroke-width="3"/>
+      <circle cx="168" cy="50" r="6" fill="#fff4c2"/>
+      <circle cx="150" cy="66" r="70" fill="url(#glow)" class="pulse-glow"/>
+      <g transform="rotate(-28 150 66)">
+        <rect x="118" y="26" width="64" height="260" rx="32" fill="url(#fg)" stroke="#000" stroke-opacity=".25" stroke-width="2"/>
+        <rect x="129" y="36" width="42" height="40" rx="16" fill="#fbe0d3" fill-opacity=".85" stroke="#d9a28c" stroke-width="1.5"/>
+        <path d="M124 112 q26 8 52 0 M124 128 q26 8 52 0" fill="none" stroke="#a9644b" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g class="tag"><rect x="236" y="44" width="96" height="40" rx="20" fill="#FF4F36"/><text x="284" y="70" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">살짝 덮기</text></g>
+      <path d="M236 64 L194 64" stroke="#FF4F36" stroke-width="3" stroke-dasharray="4 5"/>
     </svg>
   </div>
   <ol class="steps">
@@ -65,7 +87,6 @@
     <li>손가락을 대면 <b>저절로 시작</b>돼요. 다른 버튼은 누르지 않아도 돼요.</li>
   </ol>
   <button class="btn big primary" data-go="pulse-run"><i class="material-icons">photo_camera</i>카메라 켜고 시작</button>
-  <button class="btn" data-go="home"><i class="material-icons">arrow_back</i>처음 화면</button>
 </section>
 
 <!-- 맥박 측정 중 -->
@@ -93,19 +114,26 @@
   <div id="resultBox"></div>
   <div class="row2">
     <button class="btn big primary" data-go="pulse-intro"><i class="material-icons">replay</i>다시 재기</button>
-    <button class="btn big" data-go="home"><i class="material-icons">home</i>처음 화면</button>
+    <button class="btn big" data-go="records"><i class="material-icons">insights</i>기록 보기</button>
   </div>
 </section>
 
 <!-- 기록 -->
 <section class="screen" id="s-records">
   <h1>지난 기록</h1>
-  <div id="trend" class="card"></div>
+  <div id="trend" class="card glass"></div>
   <div id="recList"></div>
-  <button class="btn" id="clearAll"><i class="material-icons">delete</i>기록 모두 지우기</button>
-  <button class="btn" data-go="home"><i class="material-icons">arrow_back</i>처음 화면</button>
+  <button class="btn ghost" id="clearAll"><i class="material-icons">delete</i>기록 모두 지우기</button>
 </section>
 </main>
+
+<!-- 아래쪽 메뉴 -->
+<nav class="nav" aria-label="아래쪽 메뉴">
+  <a href="#home" data-tab="home"><i class="material-icons">home</i><span>홈</span></a>
+  <a href="#pulse-intro" data-tab="pulse"><i class="material-icons">monitor_heart</i><span>검사</span></a>
+  <a href="#records" data-tab="records"><i class="material-icons">insights</i><span>기록</span></a>
+  <a href="#profile" data-tab="profile"><i class="material-icons">person</i><span>내 정보</span></a>
+</nav>
 
 <!-- 확인 창 -->
 <div class="dlg" id="dlg" hidden>

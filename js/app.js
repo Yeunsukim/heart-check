@@ -93,6 +93,16 @@ function route() {
   if (!getProfile() && name !== 'profile') { location.replace('#profile'); return; }
   if (name !== 'pulse-run' && meter) { meter.stop(); meter = null; }
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
+  // 아래 메뉴에서 지금 화면 표시
+  const tab = name.startsWith('pulse') ? 'pulse' : name;
+  document.querySelectorAll('.nav a').forEach(a => {
+    const on = a.dataset.tab === tab;
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  // 측정 중에는 메뉴를 숨기고 배경을 차분하게
+  document.body.classList.toggle('running', name === 'pulse-run');
+  document.body.classList.toggle('calm', name === 'pulse-run');
   window.scrollTo(0, 0);
   ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords })[name]?.();
 }
@@ -110,21 +120,64 @@ function fmtTime(t) {
   return same ? `오늘 ${hm}` : `${d.getMonth() + 1}월 ${d.getDate()}일 ${hm}`;
 }
 
+const heartIcon = beat => `<div class="heartbeat" style="--beat:${beat}s"><i class="ring1"></i><i class="ring2"></i><div class="core"><i class="material-icons">favorite</i></div></div>`;
+
 function drawHome() {
+  const now = new Date();
+  $('#today-date').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
   const recs = getRecords().filter(r => r.type === 'pulse');
+  const good = recs.filter(r => !r.bad);
   const last = recs[recs.length - 1];
   const box = $('#today');
   if (!last) {
-    box.innerHTML = '<div class="label">최근 맥박</div><p style="margin:6px 0 0">아직 기록이 없어요. 아래 버튼으로 첫 검사를 해 보세요.</p>';
+    box.innerHTML = `<div class="hero-empty">${heartIcon(1)}<div><div class="label">최근 맥박</div>
+      <p>아직 기록이 없어요.<br>첫 검사를 해 볼까요?</p></div></div>`;
   } else {
     const lv = LEVEL[last.level];
+    const hr = last.bad ? null : Math.round(last.hr);
     box.innerHTML = `<div class="label">최근 맥박 · ${esc(fmtTime(last.time))}</div>
-      <div class="today-num">${last.bad ? '--' : Math.round(last.hr)}<small>회/분</small></div>
-      <p class="chip"><span class="dot d${last.level}"></span><i class="material-icons">${lv.icon}</i>${esc(lv.title)}</p>`;
+      <div class="hero-top">
+        <div class="hero-num">${hr ?? '--'}<small>회/분</small></div>
+        ${heartIcon(hr ? (60 / hr).toFixed(2) : 1)}
+      </div>
+      ${good.length >= 2 ? '<div class="spark" id="spark"></div>' : ''}
+      <span class="chip"><span class="dot d${last.level}"></span>${esc(lv.title)}</span>`;
+    if (good.length >= 2) drawSpark($('#spark'), good.slice(-10));
   }
   $('#tiles').innerHTML = SOON.map(([ic, name]) =>
-    `<button class="tile" disabled><i class="material-icons">${ic}</i>${name}<span class="soon">준비 중</span></button>`).join('');
+    `<button class="tile" disabled><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></button>`).join('');
 }
+
+// 홈 카드 안의 최근 맥박 곡선
+function drawSpark(el, recs) {
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight;
+    if (!W) return;
+    const v = recs.map(r => r.hr);
+    const lo = Math.min(...v) - 6, hi = Math.max(...v) + 6;
+    const x = i => 8 + (i / (v.length - 1)) * (W - 16);
+    const y = h => H - 8 - ((h - lo) / (hi - lo)) * (H - 16);
+    const pts = v.map((h, i) => `${x(i).toFixed(1)},${y(h).toFixed(1)}`);
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="최근 맥박 변화">
+      <defs><linearGradient id="spf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4F36" stop-opacity=".35"/><stop offset="1" stop-color="#FF4F36" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="${x(0)},${H} ${pts.join(' ')} ${x(v.length - 1)},${H}" fill="url(#spf)"/>
+      <polyline points="${pts.join(' ')}" fill="none" stroke="#FF5A3E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${x(v.length - 1)}" cy="${y(v[v.length - 1])}" r="6" fill="#fff" stroke="#FF4F36" stroke-width="3"/>
+    </svg>`;
+  };
+  draw();
+  new ResizeObserver(draw).observe(el);
+}
+
+// 배경을 지나가는 심전도선 만들기
+function buildEcg() {
+  const beat = x => `L${x + 70} 100 Q${x + 82} 84 ${x + 94} 100 L${x + 108} 100 L${x + 116} 116 L${x + 128} 22 L${x + 140} 160 L${x + 150} 100 L${x + 182} 100 Q${x + 206} 70 ${x + 230} 100`;
+  let d = 'M0 100';
+  for (let x = 0; x < 1600; x += 320) d += ' ' + beat(x) + ` L${x + 320} 100`;
+  $('#ecgBase').setAttribute('d', d);
+  $('#ecgSweep').setAttribute('d', d);
+}
+buildEcg();
 
 // ── 내 정보 ──
 let draft = {};
