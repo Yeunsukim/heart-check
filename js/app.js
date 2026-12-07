@@ -1,11 +1,12 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261207h';
-import { PulseMeter } from './pulse.js?v=20261207h';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207h';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207h';
-import { enableReorder } from './reorder.js?v=20261207h';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261207h';
-import { drawPushCard, syncPush } from './push.js?v=20261207h';
+import { judgePulse, limitsFor } from './signal.js?v=20261208a';
+import { PulseMeter } from './pulse.js?v=20261208a';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208a';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208a';
+import { enableReorder } from './reorder.js?v=20261208a';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208a';
+import { drawPushCard, syncPush } from './push.js?v=20261208a';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208a';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,7 +79,9 @@ function findingText(f, rec) {
 const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', borderline: '조금 들쭉날쭉', irregular: '불규칙' };
 
 // ── 화면 이동 ──
-const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule'];
+const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report'];
+// 홈의 검사 칸 중 이미 열린 것: 아이콘 이름 → 화면
+const LIVE = { bloodtype: 'bp' };
 let meter = null;
 let shownRecord = null;
 
@@ -96,19 +99,21 @@ function route() {
     });
   }
   if (name !== 'pulse-run' && meter) { meter.stop(); meter = null; }
+  if (name !== 'bp-run') stopBpRun();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   // 아래 메뉴에서 지금 화면 표시
-  const tab = name.startsWith('pulse') ? 'pulse' : name;
+  const tab = name.startsWith('pulse') ? 'pulse' : name.startsWith('bp') ? 'records' : name;
   document.querySelectorAll('.nav a').forEach(a => {
     const on = a.dataset.tab === tab;
     a.classList.toggle('on', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   // 측정 중에는 메뉴를 숨기고 배경을 차분하게
-  document.body.classList.toggle('running', name === 'pulse-run');
+  document.body.classList.toggle('running', name === 'pulse-run' || name === 'bp-run');
   document.body.classList.toggle('calm', name === 'pulse-run');
   window.scrollTo(0, 0);
-  ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen })[name]?.();
+  ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen,
+    bp: () => drawBp($('#bpBox')), 'bp-run': () => drawBpRun($('#bpRunBox')), 'bp-report': () => drawBpReport($('#bpReportBox')) })[name]?.();
 }
 
 document.addEventListener('click', e => {
@@ -158,8 +163,10 @@ function drawHome() {
       <i class="material-icons go">chevron_right</i>`;
     mt.classList.toggle('alldone', all);
   }
-  $('#tiles').innerHTML = orderedSoon().map(([ic, name]) =>
-    `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></div>`).join('');
+  bpHomeRow($('#bpToday'));
+  $('#tiles').innerHTML = orderedSoon().map(([ic, name]) => LIVE[ic]
+    ? `<div class="tile live" role="listitem" data-id="${ic}" data-href="${LIVE[ic]}" tabindex="0" aria-label="${name} 열기"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">열림</span></div>`
+    : `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></div>`).join('');
 }
 
 // 검사 칸 순서: 내가 끌어서 바꾼 순서를 핸드폰에 저장
@@ -181,6 +188,11 @@ const sorter = enableReorder($('#tiles'), '.tile', ids => {
     ? '칸을 끌어서 원하는 자리에 놓으세요. 끝나면 \'다 했어요\'를 눌러요'
     : '\'순서 바꾸기\'를 누르거나 칸을 길게 누르면 옮길 수 있어요';
 });
+// 열린 검사 칸을 누르면 그 화면으로 (순서 바꾸는 중에는 열지 않는다)
+const openTile = t => { if (t?.dataset.href && !sorter.isEditing()) location.hash = t.dataset.href; };
+$('#tiles').addEventListener('click', e => openTile(e.target.closest('.tile')));
+$('#tiles').addEventListener('keydown', e => { if (e.key === 'Enter') openTile(e.target.closest('.tile')); });
+$('#bpRunBox').addEventListener('click', e => bpRunClick(e, $('#bpRunBox')));
 $('#sortBtn').addEventListener('click', () => sorter.setEditing(!sorter.isEditing()));
 addEventListener('hashchange', () => { if (sorter.isEditing()) sorter.setEditing(false); });
 

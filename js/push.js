@@ -1,6 +1,6 @@
 // 약 알림(푸시) 켜기·끄기와 서버에 알림 시간 알려 주기
 // 서버에는 알림 시간·요일·시간대만 보낸다. 약 이름은 보내지 않는다(알림이 오면 핸드폰 안에서 채운다).
-import { getMeds, mirrorMeds } from './store.js?v=20261207h';
+import { getMeds, mirrorMeds } from './store.js?v=20261208a';
 
 // 알림 서버 주소 (Cloudflare에 올린 뒤 채운다. 비어 있으면 "준비 중"으로 보인다)
 export const PUSH_SERVER = 'https://heartlog-push.heartlog-push.workers.dev';

@@ -48,3 +48,14 @@ export function mirrorMeds(list = getMeds()) {
     .then(c => c.put('./__meds.json', new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } })))
     .catch(() => {});
 }
+
+// ── 혈압 ──
+// { id, time, sys, dia, pulse, arm: 'left'|'right', pos: 'sit'|'lie'|'stand', place: 'home'|'clinic',
+//   tags: [], readings: [{ sys, dia, pulse }] (여러 번 잰 값), via: 'hand'|'photo'|'voice',
+//   kind: 'one'|'guide'|'arms'|'orth', group: 같은 점검끼리 묶는 번호, step, medsOk: 그때까지 약을 다 먹었는지 }
+const KB = 'hc.bp', KB7 = 'hc.bp7';
+export const getBp = () => read(KB, []);
+export const saveBp = list => write(KB, [...list].sort((a, b) => a.time - b.time).slice(-3000));
+// 7일 집 혈압 점검: { start: 'YYYY-MM-DD' }
+export const getBp7 = () => read(KB7, null);
+export const setBp7 = v => { if (v) write(KB7, v); else { try { localStorage.removeItem(KB7); } catch {} } };

@@ -1,6 +1,6 @@
 // 카메라로 손가락 맥박 재기
 // 손가락이 카메라를 덮고 있는 동안의 밝기를 "구간"으로 모은다.
-import { fakeRR, fakePPG, segmentRR, median } from './signal.js?v=20261207h';
+import { fakeRR, fakePPG, segmentRR, median } from './signal.js?v=20261208a';
 
 export const MEASURE_SEC = 60;
 const SETTLE_MS = 1500; // 손가락을 대고 처음 1.5초는 흔들려서 버린다
