@@ -4,7 +4,7 @@ const HOLD_MS = 380;   // 이만큼 누르고 있으면 옮기기 시작
 const SLOP = 10;       // 그 전에 이만큼 움직이면 화면 넘기기로 본다
 const CORE = 0.22;     // 다른 칸의 가장자리 22%는 무시 (칸 한가운데에 와야 자리 바꿈 → 떨림 방지)
 
-export function enableReorder(box, itemSel, onChange) {
+export function enableReorder(box, itemSel, onChange, onMode) {
   let st = null; // 진행 중인 누르기 상태
 
   const items = () => [...box.querySelectorAll(itemSel)];
@@ -103,12 +103,22 @@ export function enableReorder(box, itemSel, onChange) {
     st = null;
   }
 
+  // 순서 바꾸기 모드: 켜져 있으면 칸 위에서 화면 넘기기가 멈추고, 누르자마자 바로 끌 수 있다
+  let editing = false;
+  function setEditing(on) {
+    editing = !!on;
+    box.classList.toggle('editing', editing);
+    onMode?.(editing);
+  }
+
   box.addEventListener('pointerdown', e => {
     if (e.button > 0 || st) return;
     const el = e.target.closest(itemSel);
     if (!el || !box.contains(el)) return;
     st = { el, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId, dragging: false };
-    st.timer = setTimeout(() => { if (st && !st.dragging) begin(); }, HOLD_MS);
+    if (editing) { begin(); return; }
+    // 모드가 꺼져 있을 때 길게 누르면 모드를 켠다
+    st.timer = setTimeout(() => { if (st && !st.dragging) { setEditing(true); begin(); } }, HOLD_MS);
   });
   // 움직임은 위치만 기억하고, 실제 그리기는 tick에서 한 번만
   addEventListener('pointermove', e => {
@@ -117,17 +127,19 @@ export function enableReorder(box, itemSel, onChange) {
     if (!st.dragging && Math.hypot(st.x - st.sx, st.y - st.sy) > SLOP) { clearTimeout(st.timer); st = null; }
   });
   addEventListener('pointerup', end);
-  // 옮기는 중에 브라우저가 손가락 추적을 끊어도(pointercancel) 아래 터치 신호로 계속한다
-  addEventListener('pointercancel', () => { if (st && !st.dragging) end(); });
+  // 브라우저가 화면 넘기기로 손가락을 가져가면(pointercancel) 칸을 제자리에 내려놓는다
+  addEventListener('pointercancel', e => { if (st && e.pointerId === st.id) end(); });
   // 옮기는 동안에는 화면이 같이 넘어가지 않게 막는다 (아이폰은 touchmove를 막아야 한다)
   box.addEventListener('touchmove', e => {
-    if (!st?.dragging) return;
-    e.preventDefault();
+    if (!st?.dragging && !(editing && st)) return;
+    if (e.cancelable) e.preventDefault();
     const t = e.touches[0];
-    if (t) { st.x = t.clientX; st.y = t.clientY; }
+    if (t && st) { st.x = t.clientX; st.y = t.clientY; }
   }, { passive: false });
   box.addEventListener('touchend', () => { if (st?.dragging) end(); });
   box.addEventListener('touchcancel', () => { if (st?.dragging) end(); });
+
+  return { setEditing, isEditing: () => editing };
   // 길게 누를 때 뜨는 메뉴(복사 등)와 글자 선택 막기
   box.addEventListener('contextmenu', e => { if (e.target.closest(itemSel)) e.preventDefault(); });
   box.addEventListener('selectstart', e => { if (e.target.closest?.(itemSel) || e.target.parentElement?.closest(itemSel)) e.preventDefault(); });

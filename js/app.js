@@ -1,9 +1,9 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261207c';
-import { PulseMeter } from './pulse.js?v=20261207c';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207c';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207c';
-import { enableReorder } from './reorder.js?v=20261207c';
+import { judgePulse, limitsFor } from './signal.js?v=20261207d';
+import { PulseMeter } from './pulse.js?v=20261207d';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207d';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207d';
+import { enableReorder } from './reorder.js?v=20261207d';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -158,9 +158,19 @@ function orderedSoon() {
   const pos = id => { const i = saved.indexOf(id); return i < 0 ? 1e6 : i; };
   return SOON.map((t, i) => [t, i]).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(x => x[0]);
 }
-enableReorder($('#tiles'), '.tile', ids => {
+const sorter = enableReorder($('#tiles'), '.tile', ids => {
   try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch {}
+}, on => {
+  $('#sortBtn').classList.toggle('on', on);
+  $('#sortBtn').innerHTML = on
+    ? '<i class="material-icons">check</i><span>다 했어요</span>'
+    : '<i class="material-icons">swap_vert</i><span>순서 바꾸기</span>';
+  $('#sortHint span').textContent = on
+    ? '칸을 끌어서 원하는 자리에 놓으세요. 끝나면 \'다 했어요\'를 눌러요'
+    : '\'순서 바꾸기\'를 누르거나 칸을 길게 누르면 옮길 수 있어요';
 });
+$('#sortBtn').addEventListener('click', () => sorter.setEditing(!sorter.isEditing()));
+addEventListener('hashchange', () => { if (sorter.isEditing()) sorter.setEditing(false); });
 
 // 홈 카드 안의 최근 맥박 곡선
 function drawSpark(el, recs) {
