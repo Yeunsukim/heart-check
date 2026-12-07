@@ -1,0 +1,344 @@
+﻿// 공통 신호 계산: 고르게 다시 뽑기, 잡음 거르기, 꼭짓점 찾기, 맥박 판정
+// 화면과 상관없는 순수 계산만 있어서 node 시험으로도 돌릴 수 있다.
+
+export const FS = 30; // 1초에 30번으로 맞춰서 계산
+
+// 들쭉날쭉한 시각(ms)의 값을 1초에 fs번 고른 간격으로 다시 뽑는다
+export function resample(times, values, fs = FS) {
+  const n = times.length;
+  if (n < 2) return new Float64Array(0);
+  const t0 = times[0], t1 = times[n - 1];
+  const m = Math.floor(((t1 - t0) / 1000) * fs);
+  const out = new Float64Array(m);
+  let j = 0;
+  for (let i = 0; i < m; i++) {
+    const t = t0 + (i * 1000) / fs;
+    while (j < n - 2 && times[j + 1] < t) j++;
+    const dt = times[j + 1] - times[j] || 1;
+    const a = Math.min(1, Math.max(0, (t - times[j]) / dt));
+    out[i] = values[j] * (1 - a) + values[j + 1] * a;
+  }
+  return out;
+}
+
+function biquad(type, f, fs, q = Math.SQRT1_2) {
+  const w = (2 * Math.PI * f) / fs, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+  let b0, b1, b2;
+  if (type === 'lp') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; }
+  else { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
+  const a0 = 1 + al;
+  return [b0 / a0, b1 / a0, b2 / a0, (-2 * c) / a0, (1 - al) / a0];
+}
+
+function runBiquad(x, k) {
+  const [b0, b1, b2, a1, a2] = k;
+  const y = new Float64Array(x.length);
+  let x1 = x[0], x2 = x[0], y1 = 0, y2 = 0;
+  // 첫 값에서 출발한 상태로 시작해서 처음 튀는 것을 줄인다
+  if (b0 + b1 + b2 > 0.5) { y1 = x[0]; y2 = x[0]; }
+  for (let i = 0; i < x.length; i++) {
+    const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
+  }
+  return y;
+}
+
+function filtfilt(x, k) {
+  const f = runBiquad(x, k).reverse();
+  return runBiquad(f, k).reverse();
+}
+
+// lo~hi Hz 사이만 남긴다 (앞뒤로 두 번 걸러 모양이 밀리지 않게)
+export function bandpass(x, fs = FS, lo = 0.7, hi = 3.5) {
+  const pad = Math.min(x.length - 1, Math.round(fs * 2));
+  const p = new Float64Array(x.length + 2 * pad);
+  for (let i = 0; i < pad; i++) p[i] = 2 * x[0] - x[pad - i];
+  p.set(x, pad);
+  for (let i = 0; i < pad; i++) p[pad + x.length + i] = 2 * x[x.length - 1] - x[x.length - 2 - i];
+  let y = filtfilt(p, biquad('hp', lo, fs));
+  y = filtfilt(y, biquad('lp', hi, fs));
+  return y.slice(pad, pad + x.length);
+}
+
+const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+export const median = a => {
+  if (!a.length) return NaN;
+  const s = [...a].sort((p, q) => p - q), h = s.length >> 1;
+  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+};
+const std = a => { const m = mean(a); return Math.sqrt(mean(a.map(v => (v - m) ** 2))); };
+const variance = a => { let m = 0; for (const v of a) m += v; m /= a.length || 1; let s = 0; for (const v of a) s += (v - m) ** 2; return s / (a.length || 1); };
+
+// 박자가 얼마나 또렷이 반복되는지 (0~1). 채널 고르기와 품질 판단에 쓴다
+export function periodicity(x, fs = FS, minS = 0.28, maxS = 1.6) {
+  const n = x.length, m = mean(x);
+  let e = 0;
+  for (let i = 0; i < n; i++) e += (x[i] - m) ** 2;
+  if (!e) return 0;
+  let best = 0;
+  for (let lag = Math.round(minS * fs); lag <= Math.round(maxS * fs) && lag < n / 2; lag++) {
+    let s = 0;
+    for (let i = 0; i + lag < n; i++) s += (x[i] - m) * (x[i + lag] - m);
+    best = Math.max(best, (s / e) * (n / (n - lag)));
+  }
+  return best;
+}
+
+// 맥박 꼭짓점 찾기. 돌려주는 값: 꼭짓점 위치(소수점까지 다듬은 표본 번호)
+export function findPeaks(x, fs = FS) {
+  const n = x.length, w = Math.round(fs * 0.75);
+  const env = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let mx = 0;
+    for (let j = Math.max(0, i - w); j <= Math.min(n - 1, i + w); j++) mx = Math.max(mx, x[j]);
+    env[i] = mx;
+  }
+  const cand = [];
+  for (let i = 1; i < n - 1; i++) {
+    if (x[i] > 0 && x[i] > x[i - 1] && x[i] >= x[i + 1] && x[i] > 0.35 * env[i]) cand.push(i);
+  }
+  const minD = Math.round(0.27 * fs);
+  const taken = [];
+  for (const i of [...cand].sort((a, b) => x[b] - x[a])) {
+    if (taken.every(j => Math.abs(j - i) >= minD)) taken.push(i);
+  }
+  let pk = taken.sort((a, b) => a - b);
+  // 너무 붙은 꼭짓점(맥박 하나가 둘로 보인 것)은 큰 쪽만 남긴다
+  if (pk.length > 3) {
+    const m = median(pk.slice(1).map((v, i) => v - pk[i]));
+    const keep = [pk[0]];
+    for (let k = 1; k < pk.length; k++) {
+      const last = keep[keep.length - 1];
+      if (pk[k] - last < 0.42 * m) { if (x[pk[k]] > x[last]) keep[keep.length - 1] = pk[k]; }
+      else keep.push(pk[k]);
+    }
+    pk = keep;
+  }
+  return pk.map(i => {
+    const a = x[i - 1], b = x[i], c = x[i + 1], d = a - 2 * b + c;
+    return d ? i + (0.5 * (a - c)) / d : i;
+  });
+}
+
+// 맥박 하나하나가 평균 모양과 얼마나 닮았는지 (흔들림·잡음 찾기)
+function beatQuality(x, peaks, fs) {
+  const iv = peaks.slice(1).map((v, i) => v - peaks[i]);
+  const m = median(iv) || fs;
+  const pre = Math.round(0.3 * m), len = Math.round(0.7 * m);
+  const beats = peaks.map(p => {
+    const s = Math.round(p) - pre;
+    if (s < 0 || s + len > x.length) return null;
+    const seg = Array.from(x.subarray(s, s + len));
+    const mu = mean(seg), sd = std(seg) || 1;
+    return seg.map(v => (v - mu) / sd);
+  });
+  const ok = beats.filter(Boolean);
+  if (ok.length < 3) return peaks.map(() => 0);
+  const tpl = ok[0].map((_, k) => mean(ok.map(b => b[k])));
+  const ts = std(tpl) || 1;
+  const amp = peaks.map(p => x[Math.round(p)]);
+  const ma = median(amp);
+  return beats.map((b, i) => {
+    if (!b) return 0;
+    const c = mean(b.map((v, k) => v * tpl[k])) / ts;
+    // 키가 평소의 3배 넘거나 1/4 안 되면 흔들림으로 본다
+    if (amp[i] > 3 * ma || amp[i] < 0.25 * ma) return 0;
+    return c;
+  });
+}
+
+// 한 구간(손가락이 계속 붙어 있던 동안)의 박동 간격을 구한다
+export function segmentRR(seg, fs = FS) {
+  const chans = ['r', 'g'].filter(k => seg[k] && seg[k].length);
+  let best = null;
+  for (const k of chans) {
+    const raw = resample(seg.t, seg[k], fs);
+    if (raw.length < fs * 6) continue;
+    const f = bandpass(raw, fs).map(v => -v); // 피가 오면 어두워지므로 뒤집는다
+    const p = periodicity(f, fs);
+    // 맥박 대역(0.7~3.5Hz) 힘 ÷ 그보다 빠른 잡음(4Hz 이상) 힘. 맥박이면 크고, 잡음뿐이면 작다
+    const hf = bandpass(raw, fs, 4, fs * 0.45);
+    const snr = variance(f) / (variance(hf) || 1e-9);
+    if (!best || p > best.p) best = { k, f, p, snr };
+  }
+  if (!best) return { rr: [], beats: 0, good: 0, periodicity: 0, snr: 0, wave: [] };
+  if (best.snr < 1.2) {
+    return { rr: [], beats: 1, good: 0, periodicity: best.p, snr: best.snr, wave: Array.from(best.f), peaks: [] };
+  }
+  const peaks = findPeaks(best.f, fs);
+  const q = beatQuality(best.f, peaks, fs);
+  const rr = [];
+  for (let i = 1; i < peaks.length; i++) {
+    const s = (peaks[i] - peaks[i - 1]) / fs;
+    if (q[i] >= 0.75 && q[i - 1] >= 0.75 && s >= 0.27 && s <= 2.0) rr.push(s);
+    else rr.push(null); // 끊긴 곳 표시
+  }
+  return {
+    rr, channel: best.k, periodicity: best.p, snr: best.snr,
+    beats: peaks.length, good: q.filter(v => v >= 0.75).length,
+    wave: Array.from(best.f), peaks,
+  };
+}
+
+// 끊긴 곳(null)을 건너 이어진 간격 묶음으로 나눈다
+function runs(rr) {
+  const out = []; let cur = [];
+  for (const v of rr) { if (v == null) { if (cur.length) out.push(cur); cur = []; } else cur.push(v); }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+function turningPointRatio(r) {
+  if (r.length < 3) return 0;
+  let tp = 0;
+  for (let i = 1; i < r.length - 1; i++) {
+    if ((r[i] > r[i - 1] && r[i] > r[i + 1]) || (r[i] < r[i - 1] && r[i] < r[i + 1])) tp++;
+  }
+  return tp / (r.length - 2);
+}
+
+// 박자 간격 목록 묶음 → 숫자들
+export function rrMetrics(rrRuns) {
+  const all = rrRuns.flat();
+  const ect = []; // 일찍 뛰고(짧고) 쉬는(길고) 박동 쌍
+  const clean = [];
+  for (const r of rrRuns) {
+    const drop = new Set();
+    for (let i = 0; i < r.length - 1; i++) {
+      const loc = [];
+      for (let j = Math.max(0, i - 5); j <= Math.min(r.length - 1, i + 6); j++) if (j !== i && j !== i + 1) loc.push(r[j]);
+      if (loc.length < 3) continue;
+      const m = median(loc);
+      if (r[i] < 0.82 * m && r[i + 1] > 1.1 * m) { ect.push(i); drop.add(i); drop.add(i + 1); i++; }
+    }
+    clean.push(r.filter((_, i) => !drop.has(i)));
+  }
+  const diffs = [];
+  const cdiffs = [];
+  rrRuns.forEach(r => { for (let i = 1; i < r.length; i++) diffs.push(r[i] - r[i - 1]); });
+  clean.forEach(r => { for (let i = 1; i < r.length; i++) cdiffs.push(r[i] - r[i - 1]); });
+  const cAll = clean.flat();
+  const mRR = mean(all), cm = mean(cAll);
+  const rmssd = Math.sqrt(mean(diffs.map(d => d * d)));
+  const crmssd = Math.sqrt(mean(cdiffs.map(d => d * d)));
+  const tprs = clean.filter(r => r.length >= 8);
+  const tpr = tprs.length ? mean(tprs.map(turningPointRatio)) : 0;
+  return {
+    count: all.length,
+    hr: 60 / median(all),
+    meanRR: mRR,
+    rmssd, nrmssd: rmssd / mRR,
+    cleanRmssd: crmssd, cleanNrmssd: crmssd / cm,
+    ectopic: ect.length,
+    ectopicRate: ect.length / (all.length || 1),
+    tpr,
+  };
+}
+
+// 처음에 물어본 정보에 맞춘 기준
+export function limitsFor(profile = {}) {
+  const child = profile.age === 'child';
+  const lowOk = profile.exercise === 'yes' || profile.betablocker === 'yes';
+  return {
+    slow: child ? 60 : lowOk ? 40 : 50,
+    fast: child ? 120 : 100,
+    verySlow: child ? 50 : lowOk ? 35 : 40,
+    veryFast: child ? 160 : 150,
+    highRisk: profile.age === 'senior' || profile.risk === 'yes',
+  };
+}
+
+// 여러 구간 결과를 합쳐 최종 판정을 만든다
+export function judgePulse(segResults, profile = {}) {
+  const rrRuns = segResults.flatMap(s => runs(s.rr)).filter(r => r.length >= 3);
+  const totalBeats = segResults.reduce((s, r) => s + r.beats, 0);
+  const goodBeats = segResults.reduce((s, r) => s + r.good, 0);
+  const m = rrMetrics(rrRuns);
+  const quality = totalBeats ? goodBeats / totalBeats : 0;
+  const res = { metrics: m, quality, findings: [], level: 0 };
+  if (m.count < 20 || quality < 0.6) {
+    res.bad = true;
+    res.level = -1;
+    return res;
+  }
+  const L = limitsFor(profile);
+  const add = (level, key) => { res.findings.push({ level, key }); res.level = Math.max(res.level, level); };
+
+  // 박자 판정
+  const irregular = (m.cleanNrmssd > 0.12 && m.tpr > 0.5) || (m.ectopicRate > 0.2 && m.nrmssd > 0.12);
+  // 불규칙이 나왔는데 신호가 깨끗하지 않으면, 흔들림 탓일 수 있으니 다시 재게 한다
+  if ((irregular || m.ectopic > 0) && quality < 0.85) {
+    res.bad = true; res.level = -1; res.reason = 'shaky';
+    return res;
+  }
+  const borderline = !irregular && m.cleanNrmssd > 0.085 && m.tpr > 0.55;
+  if (irregular) { res.rhythm = 'irregular'; add(L.highRisk ? 3 : 2, 'af'); }
+  else if (m.ectopic > 0) {
+    res.rhythm = 'ectopic';
+    add(m.ectopicRate >= 0.1 ? 2 : 1, 'ectopic');
+  } else if (borderline) { res.rhythm = 'borderline'; add(1, 'borderline'); }
+  else res.rhythm = 'regular';
+
+  // 빠르기 판정
+  const hr = m.hr;
+  if (hr >= L.veryFast) { res.rate = 'veryfast'; add(3, 'veryfast'); }
+  else if (hr > L.fast) { res.rate = 'fast'; add(1, 'fast'); }
+  else if (hr < L.verySlow) { res.rate = 'veryslow'; add(3, 'veryslow'); }
+  else if (hr < L.slow) { res.rate = 'slow'; add(1, 'slow'); }
+  else res.rate = 'normal';
+
+  // 몸의 긴장도(심박변이도): 박자가 고를 때만 계산
+  if (res.rhythm === 'regular' || (res.rhythm === 'ectopic' && m.ectopicRate < 0.05)) {
+    const ms = m.cleanRmssd * 1000;
+    const sc = (Math.log(ms) - Math.log(12)) / (Math.log(70) - Math.log(12));
+    res.relax = Math.round(Math.max(0, Math.min(1, sc)) * 100);
+    res.rmssdMs = Math.round(ms);
+  }
+  return res;
+}
+
+// ── 시험용 가짜 맥박 신호 ──
+function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+export function fakeRR(kind, seconds = 65, seed = 7) {
+  const r = rng(seed), rr = [];
+  let t = 0, i = 0;
+  while (t < seconds) {
+    let v;
+    if (kind === 'normal') v = 60 / 70 * (1 + 0.05 * Math.sin(i / 4 * 2 * Math.PI / 1.0) + 0.015 * (r() - 0.5));
+    else if (kind === 'slow') v = 60 / 45 * (1 + 0.04 * Math.sin(i / 3) + 0.01 * (r() - 0.5));
+    else if (kind === 'fast') v = 60 / 118 * (1 + 0.01 * (r() - 0.5));
+    else if (kind === 'af') v = 0.45 + r() * 0.6;
+    else if (kind === 'pvc') v = 60 / 72 * (1 + 0.02 * (r() - 0.5));
+    else if (kind === 'sinusarr') v = 60 / 62 * (1 + 0.1 * Math.sin(i * 2 * Math.PI / 4.5) + 0.01 * (r() - 0.5));
+    else v = 60 / 75;
+    if (kind === 'pvc' && i % 11 === 5) { rr.push(v * 0.65); rr.push(v * 1.35); t += v * 2; i += 2; continue; }
+    rr.push(v); t += v; i++;
+  }
+  return rr;
+}
+
+// 박동 간격 목록으로 카메라 빨간색 밝기 흉내 (시각 ms, 빨강, 초록)
+export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false, seed = 3 } = {}) {
+  const r = rng(seed);
+  const beats = []; let acc = 0.5;
+  for (const v of rr) { beats.push(acc); acc += v; }
+  const dur = acc, t = [], red = [], green = [];
+  let tm = 0;
+  while (tm / 1000 < dur) {
+    const s = tm / 1000;
+    let p = 0;
+    for (const b of beats) {
+      const d = s - b;
+      if (d < -0.3 || d > 1.2) continue;
+      p += Math.exp(-((d - 0.12) ** 2) / (2 * 0.06 ** 2)) + 0.35 * Math.exp(-((d - 0.38) ** 2) / (2 * 0.08 ** 2));
+    }
+    let base = 190 + 6 * Math.sin(2 * Math.PI * 0.25 * s) + 3 * Math.sin(2 * Math.PI * 0.05 * s);
+    if (motion && r() < 0.03) base += (r() - 0.5) * 80;
+    t.push(tm);
+    red.push(base - 3 * p + noise * (r() - 0.5) * 2);
+    green.push(40 - 0.8 * p + noise * (r() - 0.5) * 2);
+    tm += 1000 / fs + (r() - 0.5) * jitter;
+  }
+  return { t, r: red, g: green };
+}
