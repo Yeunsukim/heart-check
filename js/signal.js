@@ -248,15 +248,45 @@ export function limitsFor(profile = {}) {
   };
 }
 
+// 신호가 약해 맥박 하나를 놓친 곳(간격이 평소의 2배)과
+// 맥박 하나를 둘로 센 곳(짧은 간격 두 개의 합이 평소 하나)을 바로잡는다
+export function fixMissed(rrRuns) {
+  let fixes = 0;
+  const out = rrRuns.map(r0 => {
+    const r = [...r0];
+    const loc = i => {
+      const a = [];
+      for (let j = Math.max(0, i - 6); j <= Math.min(r.length - 1, i + 6); j++) if (j !== i) a.push(r[j]);
+      return median(a);
+    };
+    for (let i = 0; i < r.length; i++) {
+      const m = loc(i);
+      if (!(m > 0)) continue;
+      const prevShort = i > 0 && r[i - 1] < 0.85 * m; // 조기수축 뒤 쉬는 박동은 그대로 둔다
+      if (r[i] > 1.7 * m && r[i] < 2.35 * m && !prevShort) {
+        r.splice(i, 1, r[i] / 2, r[i] / 2); fixes++; i++;
+      } else if (i < r.length - 1 && r[i] < 0.62 * m && r[i + 1] < 0.62 * m) {
+        const s = r[i] + r[i + 1];
+        if (s > 0.75 * m && s < 1.25 * m) { r.splice(i, 2, s); fixes++; }
+      }
+    }
+    return r;
+  });
+  return { runs: out, fixes };
+}
+
 // 여러 구간 결과를 합쳐 최종 판정을 만든다
 export function judgePulse(segResults, profile = {}) {
-  const rrRuns = segResults.flatMap(s => runs(s.rr)).filter(r => r.length >= 3);
+  const raw = segResults.flatMap(s => runs(s.rr)).filter(r => r.length >= 3);
+  const { runs: rrRuns, fixes } = fixMissed(raw);
   const totalBeats = segResults.reduce((s, r) => s + r.beats, 0);
   const goodBeats = segResults.reduce((s, r) => s + r.good, 0);
   const m = rrMetrics(rrRuns);
+  m.fixes = fixes;
   const quality = totalBeats ? goodBeats / totalBeats : 0;
-  const res = { metrics: m, quality, findings: [], level: 0 };
-  if (m.count < 20 || quality < 0.6) {
+  const res = { metrics: m, quality, findings: [], level: 0, rr: rrRuns };
+  // 바로잡은 곳이 너무 많으면 믿을 수 없는 신호
+  if (m.count < 20 || quality < 0.6 || fixes > 0.1 * m.count) {
     res.bad = true;
     res.level = -1;
     return res;
@@ -319,19 +349,19 @@ export function fakeRR(kind, seconds = 65, seed = 7) {
 }
 
 // 박동 간격 목록으로 카메라 빨간색 밝기 흉내 (시각 ms, 빨강, 초록)
-export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false, seed = 3 } = {}) {
+export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false, weak = 0, seed = 3 } = {}) {
   const r = rng(seed);
-  const beats = []; let acc = 0.5;
-  for (const v of rr) { beats.push(acc); acc += v; }
+  const beats = [], amps = []; let acc = 0.5;
+  for (const v of rr) { beats.push(acc); amps.push(r() < weak ? 0.12 : 1); acc += v; }
   const dur = acc, t = [], red = [], green = [];
   let tm = 0;
   while (tm / 1000 < dur) {
     const s = tm / 1000;
     let p = 0;
-    for (const b of beats) {
-      const d = s - b;
+    for (let k = 0; k < beats.length; k++) {
+      const d = s - beats[k];
       if (d < -0.3 || d > 1.2) continue;
-      p += Math.exp(-((d - 0.12) ** 2) / (2 * 0.06 ** 2)) + 0.35 * Math.exp(-((d - 0.38) ** 2) / (2 * 0.08 ** 2));
+      p += amps[k] * (Math.exp(-((d - 0.12) ** 2) / (2 * 0.06 ** 2)) + 0.35 * Math.exp(-((d - 0.38) ** 2) / (2 * 0.08 ** 2)));
     }
     let base = 190 + 6 * Math.sin(2 * Math.PI * 0.25 * s) + 3 * Math.sin(2 * Math.PI * 0.05 * s);
     if (motion && r() < 0.03) base += (r() - 0.5) * 80;

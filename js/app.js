@@ -41,6 +41,11 @@ function findingText(f, rec) {
         ? '65세 이상이거나 고혈압·당뇨·뇌졸중 경험이 있으면 위험이 더 커요. 되도록 이번 주 안에 순환기내과에서 심전도 검사를 받으세요.'
         : '가까운 내과나 순환기내과에서 심전도 검사를 받아 보세요. 이 화면을 보여 주면 도움이 돼요.',
     };
+    case 'afcheck': return {
+      t: '박자가 불규칙해 보여요. 한 번 더 재 주세요',
+      p: '이번 측정에서 맥박 간격이 고르지 않게 나왔어요. 하지만 손가락이 조금 움직이거나 빛이 약해도 이렇게 보일 수 있어서, 한 번만으로는 판단하지 않아요.',
+      a: '5분쯤 편히 쉰 뒤 "다시 재기"를 눌러 주세요. 다시 재도 불규칙하면 진료 안내를 해 드려요.',
+    };
     case 'ectopic': return {
       t: `가끔 박동이 일찍 뛰었어요 (${rec.ectopic}번)`,
       p: '맥박이 한 번 일찍 뛰고 잠깐 쉬는 모양이 보였어요. "조기수축"일 때 보이는 모양이에요. 건강한 사람에게도 흔하고 대부분 걱정하지 않아도 돼요.',
@@ -168,6 +173,7 @@ const STATUS = {
 };
 let wave = [];
 let lastStatus = '';
+let lastTorch = false;
 
 function startRun() {
   if (meter) { meter.stop(); meter = null; }
@@ -201,7 +207,9 @@ function startRun() {
       void m;
     },
   });
+  lastTorch = false;
   meter.start().then(info => {
+    lastTorch = info.torch;
     $('#cam').hidden = !!info.fake;
     if (!info.torch) $('#runNote').textContent = '플래시를 켤 수 없는 핸드폰이에요. 밝은 곳에서 해 주세요.';
   }).catch(err => {
@@ -246,7 +254,17 @@ $('#stopRun').addEventListener('click', () => { if (meter) { meter.stop(); meter
 function showResult(segs) {
   const profile = getProfile() || {};
   const j = judgePulse(segs, profile);
-  const rr = segs.flatMap(s => s.rr).map(v => (v == null ? null : Math.round(v * 1000)));
+  // 불규칙이 처음 나오면 바로 진료 안내를 하지 않고 한 번 더 재서 확인한다.
+  // 1시간 안에 잰 기록도 불규칙이었을 때만 진료 안내를 한다.
+  if (j.rhythm === 'irregular') {
+    const hourAgo = Date.now() - 60 * 60 * 1000;
+    const again = getRecords().some(r => r.type === 'pulse' && r.time > hourAgo && r.rhythm === 'irregular');
+    if (!again) {
+      j.findings = j.findings.map(f => (f.key === 'af' ? { level: 1, key: 'afcheck' } : f));
+      j.level = Math.max(0, ...j.findings.map(f => f.level));
+    }
+  }
+  const rr = j.rr.flatMap(r => [...r.map(v => Math.round(v * 1000)), null]);
   const rec = addRecord({
     type: 'pulse',
     hr: j.metrics.hr, level: j.level, bad: !!j.bad, reason: j.reason || null,
@@ -254,6 +272,7 @@ function showResult(segs) {
     ectopic: j.metrics.ectopic, relax: j.relax ?? null, rmssd: j.rmssdMs ?? null,
     quality: Math.round(j.quality * 100), rr, limits: limitsFor(profile),
     pacemaker: profile.pacemaker === 'yes',
+    torch: !!lastTorch,
   });
   shownRecord = rec;
   location.hash = 'pulse-result';
@@ -296,6 +315,7 @@ function drawResult() {
         <div class="meter"><i style="width:${Math.max(4, rec.relax)}%"></i></div>
         <p class="fine" style="margin:6px 0 0">박동 간격이 자연스럽게 흔들릴수록 몸이 편안한 상태예요. 나이가 많거나 맥박을 느리게 하는 약을 먹으면 낮게 나올 수 있어서, 남과 비교하지 말고 나의 지난 기록과 비교해 보세요.</p></div>`;
     }
+    if (rec.torch === false) h += `<div class="card"><p style="margin:0">이 핸드폰은 웹 화면에서 플래시를 켤 수 없어서(아이폰 등) 신호가 약할 수 있어요. 밝은 창가나 불 아래에서 재면 더 정확해요.</p></div>`;
     if (rec.pacemaker) h += `<div class="card"><p style="margin:0">심장 박동기를 달고 있으면 박동기가 정한 빠르기로 뛰어서 결과가 다르게 나올 수 있어요. 박동기 점검 때 이 기록을 보여 주세요.</p></div>`;
   }
   h += `<div class="card always"><h3><i class="material-icons">emergency</i> 결과와 상관없이 바로 119</h3>
