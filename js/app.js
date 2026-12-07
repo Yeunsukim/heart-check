@@ -1,9 +1,9 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261207e';
-import { PulseMeter } from './pulse.js?v=20261207e';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207e';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207e';
-import { enableReorder } from './reorder.js?v=20261207e';
+import { judgePulse, limitsFor } from './signal.js?v=20261207f';
+import { PulseMeter } from './pulse.js?v=20261207f';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207f';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207f';
+import { enableReorder } from './reorder.js?v=20261207f';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -486,3 +486,22 @@ $('#dlgYes').addEventListener('click', () => { clearRecords(); $('#dlg').hidden 
 
 window.addEventListener('hashchange', route);
 route();
+
+// ── 새 판 확인: 항상 새 파일을 먼저 받는 장치를 켜고, 앱으로 돌아올 때 새 판이면 새로 고친다 ──
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+const MY_VER = new URL(import.meta.url).searchParams.get('v');
+let lastCheck = 0;
+async function checkNewVersion() {
+  if (!MY_VER || Date.now() - lastCheck < 30000) return;
+  // 측정 중이거나 입력 창·순서 바꾸기가 열려 있으면 방해하지 않는다
+  if (document.body.classList.contains('running') || !$('#sheet').hidden || sorter.isEditing()) return;
+  lastCheck = Date.now();
+  try {
+    const html = await (await fetch(`./index.html?check=${Date.now()}`, { cache: 'no-store' })).text();
+    const v = html.match(/js\/app\.js\?v=(\w+)/)?.[1];
+    if (v && v !== MY_VER) location.reload();
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewVersion(); });
+addEventListener('pageshow', e => { if (e.persisted) checkNewVersion(); });
+setTimeout(checkNewVersion, 3000);
