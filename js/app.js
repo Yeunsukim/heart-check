@@ -1,9 +1,9 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261207d';
-import { PulseMeter } from './pulse.js?v=20261207d';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207d';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207d';
-import { enableReorder } from './reorder.js?v=20261207d';
+import { judgePulse, limitsFor } from './signal.js?v=20261207e';
+import { PulseMeter } from './pulse.js?v=20261207e';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261207e';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261207e';
+import { enableReorder } from './reorder.js?v=20261207e';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
