@@ -1,13 +1,13 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208e';
-import { PulseMeter } from './pulse.js?v=20261208e';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208e';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208e';
-import { enableReorder } from './reorder.js?v=20261208e';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208e';
-import { drawPushCard, syncPush } from './push.js?v=20261208e';
-import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208e';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208e';
+import { judgePulse, limitsFor } from './signal.js?v=20261208f';
+import { PulseMeter } from './pulse.js?v=20261208f';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208f';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208f';
+import { enableReorder } from './reorder.js?v=20261208f';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208f';
+import { drawPushCard, syncPush } from './push.js?v=20261208f';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208f';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208f';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -181,6 +181,17 @@ function drawHome() {
   bpHomeRow($('#bpToday'));
   gluHomeRow($('#gluToday'));
   $('#tiles').innerHTML = tilesHtml();
+  orderHomeRows();
+}
+
+// 홈 위쪽 줄(약·혈압·혈당)도 검사 목록과 같은 순서로
+const HOME_ROWS = { medication: '#medToday', bloodtype: '#bpToday', water_drop: '#gluToday' };
+function orderHomeRows() {
+  let at = $('#today');
+  for (const [id] of orderedTests()) {
+    const el = HOME_ROWS[id] && $(HOME_ROWS[id]);
+    if (el) { at.after(el); at = el; }
+  }
 }
 
 // 검사 칸 그리기 (list=true면 "검사" 메뉴의 한 줄짜리 큰 목록)
@@ -204,6 +215,7 @@ function orderedTests() {
 function makeSorter(box, btn, hint) {
   const sorter = enableReorder(box, '.tile', ids => {
     try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch {}
+    orderHomeRows();
   }, on => {
     btn.classList.toggle('on', on);
     btn.innerHTML = on
