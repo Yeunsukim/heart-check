@@ -1,5 +1,5 @@
 // 내 정보: 사람 몸 그림의 부위를 누르면 그 부위 정보를 넣고 고친다
-import { getProfile, saveProfile } from './store.js?v=20261208f';
+import { getProfile, saveProfile } from './store.js?v=20261208g';
 
 const YN = [['yes', '예'], ['no', '아니오']];
 
@@ -88,14 +88,14 @@ function summary(p, r) {
 }
 
 // ── 몸 그림 ──
-// 앞모습. 사람의 왼쪽 = 그림의 오른쪽
+// 앞모습(그림은 img/body.svg). 사람의 왼쪽 = 그림의 오른쪽
 const SPOTS = [
-  { id: 'brain', x: 150, y: 46, lx: 232, ly: 40, side: 'r' },
+  { id: 'brain', x: 150, y: 27, lx: 232, ly: 26, side: 'r' },
   { id: 'lung', x: 132, y: 138, lx: 40, ly: 120, side: 'l' },
   { id: 'heart', x: 166, y: 146, lx: 240, ly: 128, side: 'r' },
-  { id: 'arm', x: 88, y: 190, lx: 30, ly: 210, side: 'l' },
+  { id: 'arm', x: 92, y: 176, lx: 30, ly: 200, side: 'l' },
   { id: 'body', x: 150, y: 222, lx: 248, ly: 226, side: 'r' },
-  { id: 'leg', x: 128, y: 340, lx: 36, ly: 330, side: 'l' },
+  { id: 'leg', x: 133, y: 344, lx: 36, ly: 334, side: 'l' },
 ];
 
 function bodySvg(p) {
@@ -114,19 +114,9 @@ function bodySvg(p) {
     </g>`;
   };
   return `<svg viewBox="-56 0 412 430" class="bodysvg" role="group" aria-label="사람 몸 그림. 부위를 누르면 정보를 넣을 수 있어요">
-    <defs>
-      <linearGradient id="bf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A45" stop-opacity=".22"/><stop offset="1" stop-color="#E8174F" stop-opacity=".06"/></linearGradient>
-      <linearGradient id="bs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8A60"/><stop offset="1" stop-color="#E8174F" stop-opacity=".5"/></linearGradient>
-      <radialGradient id="hg"><stop offset="0" stop-color="#FF4F36" stop-opacity=".8"/><stop offset="1" stop-color="#FF4F36" stop-opacity="0"/></radialGradient>
-    </defs>
-    <g class="figure" fill="url(#bf)" stroke="url(#bs)" stroke-width="2" stroke-linejoin="round">
-      <ellipse cx="150" cy="46" rx="26" ry="31"/>
-      <path d="M138 74 L138 88 Q150 94 162 88 L162 74"/>
-      <path d="M104 96 Q150 82 196 96 Q214 102 216 124 L224 214 Q226 236 216 252 L206 250 L200 168 L196 168 L194 238 Q194 262 188 280 L112 280 Q106 262 106 238 L104 168 L100 168 L94 250 L84 252 Q74 236 76 214 L84 124 Q86 102 104 96 Z"/>
-      <path d="M112 280 L188 280 L184 400 Q184 414 172 414 L164 414 L156 300 L144 300 L136 414 L128 414 Q116 414 116 400 Z"/>
-    </g>
-    <path d="M150 110 L150 260" stroke="#FF8A60" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="3 5"/>
-    <circle cx="166" cy="146" r="30" fill="url(#hg)" class="heartglow"/>
+    <defs><radialGradient id="hg"><stop offset="0" stop-color="#FF4F36" stop-opacity=".75"/><stop offset="1" stop-color="#FF4F36" stop-opacity="0"/></radialGradient></defs>
+    <image href="img/body.svg?v=20261208g" x="0" y="0" width="300" height="430"/>
+    <circle cx="166" cy="146" r="26" fill="url(#hg)" class="heartglow"/>
     ${SPOTS.map(spot).join('')}
   </svg>`;
 }

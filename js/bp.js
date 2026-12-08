@@ -1,9 +1,9 @@
 // 혈압: 기록하기(사진·말·버튼), 측정 도우미, 특별 점검(7일 집 혈압·양팔 비교·누웠다 일어서기), 그래프, 병원용 요약
 // 판정 기준: 대한고혈압학회 진료지침(진료실 혈압), 집 혈압 평균은 135/85 기준
-import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208f';
-import { todaySlots, hmText } from './meds.js?v=20261208f';
-import { openPhotoReader } from './bpread.js?v=20261208f';
-import { canListen, listen } from './voice.js?v=20261208f';
+import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208g';
+import { todaySlots, hmText } from './meds.js?v=20261208g';
+import { openPhotoReader } from './bpread.js?v=20261208g';
+import { canListen, listen } from './voice.js?v=20261208g';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');

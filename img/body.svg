@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 430">
+  <!-- 사람 앞모습 (내 정보 화면). 피부 명암·근육 윤곽·머리카락·반바지 -->
+  <defs>
+    <path id="sil" d="M150 16 C159.3 16.0 156.3 14.3 164 19 C171.7 23.7 169.0 21.0 173 30 C177.0 39.0 175.7 36.0 176 46 C176.3 56.0 176.7 52.0 174 60 C171.3 68.0 172.7 64.3 168 70 C163.3 75.7 162.7 73.0 160 77 C157.3 81.0 159.7 77.7 160 82 C160.3 86.3 158.7 85.7 161 90 C163.3 94.3 160.7 92.3 167 95 C173.3 97.7 171.0 96.3 180 98 C189.0 99.7 185.0 97.0 194 100 C203.0 103.0 200.3 100.0 207 107 C213.7 114.0 210.7 110.0 214 121 C217.3 132.0 215.3 127.0 217 140 C218.7 153.0 218.3 147.3 219 160 C219.7 172.7 219.0 167.3 219 178 C219.0 188.7 218.0 180.0 219 192 C220.0 204.0 220.3 199.3 222 214 C223.7 228.7 223.3 224.0 224 236 C224.7 248.0 222.3 242.0 224 250 C225.7 258.0 226.7 252.0 229 260 C231.3 268.0 231.7 265.0 231 274 C230.3 283.0 231.0 281.3 227 287 C223.0 292.7 224.0 292.0 219 291 C214.0 290.0 215.3 291.7 212 284 C208.7 276.3 210.7 278.3 209 268 C207.3 257.7 209.0 265.0 207 253 C205.0 241.0 205.7 247.0 203 232 C200.3 217.0 201.0 221.3 199 208 C197.0 194.7 198.3 204.7 197 192 C195.7 179.3 196.3 184.0 195 170 C193.7 156.0 195.0 161.0 193 150 C191.0 139.0 191.0 133.7 189 137 C187.0 140.3 188.7 143.0 187 160 C185.3 177.0 185.7 172.0 184 188 C182.3 204.0 181.0 194.0 182 208 C183.0 222.0 184.0 215.3 187 230 C190.0 244.7 190.0 238.0 191 252 C192.0 266.0 191.7 256.0 190 272 C188.3 288.0 189.0 282.7 186 300 C183.0 317.3 184.0 310.0 181 324 C178.0 338.0 178.7 331.3 177 342 C175.3 352.7 175.3 346.0 176 356 C176.7 366.0 179.0 360.0 179 372 C179.0 384.0 179.0 381.3 176 392 C173.0 402.7 169.7 397.7 170 404 C170.3 410.3 176.0 406.3 177 411 C178.0 415.7 179.3 415.7 173 418 C166.7 420.3 163.7 420.7 158 418 C152.3 415.3 156.0 416.0 156 410 C156.0 404.0 157.3 410.0 158 400 C158.7 390.0 158.3 393.3 158 380 C157.7 366.7 157.7 372.7 157 360 C156.3 347.3 156.7 358.7 156 342 C155.3 325.3 156.0 330.0 155 310 C154.0 290.0 154.7 296.0 153 282 C151.3 268.0 152.0 268.0 150 268 C148.0 268.0 148.7 268.0 147 282 C145.3 296.0 146.0 290.0 145 310 C144.0 330.0 144.7 325.3 144 342 C143.3 358.7 143.7 347.3 143 360 C142.3 372.7 142.3 366.7 142 380 C141.7 393.3 141.3 390.0 142 400 C142.7 410.0 144.0 404.0 144 410 C144.0 416.0 147.7 415.3 142 418 C136.3 420.7 133.3 420.3 127 418 C120.7 415.7 122.0 415.7 123 411 C124.0 406.3 129.7 410.3 130 404 C130.3 397.7 127.0 402.7 124 392 C121.0 381.3 121.0 384.0 121 372 C121.0 360.0 123.3 366.0 124 356 C124.7 346.0 124.7 352.7 123 342 C121.3 331.3 122.0 338.0 119 324 C116.0 310.0 117.0 317.3 114 300 C111.0 282.7 111.7 288.0 110 272 C108.3 256.0 108.0 266.0 109 252 C110.0 238.0 110.0 244.7 113 230 C116.0 215.3 117.0 222.0 118 208 C119.0 194.0 117.7 204.0 116 188 C114.3 172.0 114.7 177.0 113 160 C111.3 143.0 113.0 140.3 111 137 C109.0 133.7 109.0 139.0 107 150 C105.0 161.0 106.3 156.0 105 170 C103.7 184.0 104.3 179.3 103 192 C101.7 204.7 103.0 194.7 101 208 C99.0 221.3 99.7 217.0 97 232 C94.3 247.0 95.0 241.0 93 253 C91.0 265.0 92.7 257.7 91 268 C89.3 278.3 91.3 276.3 88 284 C84.7 291.7 86.0 290.0 81 291 C76.0 292.0 77.0 292.7 73 287 C69.0 281.3 69.7 283.0 69 274 C68.3 265.0 68.7 268.0 71 260 C73.3 252.0 74.3 258.0 76 250 C77.7 242.0 75.3 248.0 76 236 C76.7 224.0 76.3 228.7 78 214 C79.7 199.3 80.0 204.0 81 192 C82.0 180.0 81.0 188.7 81 178 C81.0 167.3 80.3 172.7 81 160 C81.7 147.3 81.3 153.0 83 140 C84.7 127.0 82.7 132.0 86 121 C89.3 110.0 86.3 114.0 93 107 C99.7 100.0 97.0 103.0 106 100 C115.0 97.0 111.0 99.7 120 98 C129.0 96.3 126.7 97.7 133 95 C139.3 92.3 136.7 94.3 139 90 C141.3 85.7 139.7 86.3 140 82 C140.3 77.7 142.7 81.0 140 77 C137.3 73.0 136.7 75.7 132 70 C127.3 64.3 128.7 68.0 126 60 C123.3 52.0 123.7 56.0 124 46 C124.3 36.0 123.0 39.0 127 30 C131.0 21.0 128.3 23.7 136 19 C143.7 14.3 140.7 16.0 150 16 Z"/>
+    <clipPath id="clip"><use href="#sil"/></clipPath>
+    <linearGradient id="skin" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#b9785c"/>
+      <stop offset=".3" stop-color="#dba387"/>
+      <stop offset=".5" stop-color="#e9b79c"/>
+      <stop offset=".7" stop-color="#dba387"/>
+      <stop offset="1" stop-color="#b9785c"/>
+    </linearGradient>
+    <linearGradient id="vshade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".06"/>
+      <stop offset=".5" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2a0f08" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#1b1f26"/>
+      <stop offset=".35" stop-color="#3a414c"/>
+      <stop offset=".5" stop-color="#454d59"/>
+      <stop offset=".65" stop-color="#3a414c"/>
+      <stop offset="1" stop-color="#1b1f26"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#3a2a22"/>
+      <stop offset="1" stop-color="#16100d"/>
+    </linearGradient>
+    <filter id="b1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <filter id="b3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="b6" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 .35  0 0 0 0 .18  0 0 0 0 .12  0 0 0 .45 -.18" result="g"/>
+      <feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- 바닥 그림자 -->
+  <ellipse cx="150" cy="420" rx="46" ry="6" fill="#000" opacity=".55" filter="url(#b3)"/>
+
+  <g filter="url(#grain)"><use href="#sil" fill="url(#skin)"/></g>
+  <g clip-path="url(#clip)">
+    <rect width="300" height="430" fill="url(#vshade)"/>
+    <!-- 가장자리 그늘 (둥근 몸통 느낌) -->
+    <use href="#sil" fill="none" stroke="#5a2a1a" stroke-width="10" opacity=".45" filter="url(#b6)"/>
+    <use href="#sil" fill="none" stroke="#6b3424" stroke-width="3" opacity=".5" filter="url(#b1)"/>
+
+    <!-- 얼굴: 눈썹 그늘, 눈, 코, 입, 턱 그늘 -->
+    <ellipse cx="150" cy="73" rx="20" ry="6" fill="#6b3424" opacity=".35" filter="url(#b3)"/>
+    <g fill="#7a3f2c" opacity=".35" filter="url(#b1)">
+      <ellipse cx="140" cy="43" rx="6" ry="3"/><ellipse cx="160" cy="43" rx="6" ry="3"/>
+    </g>
+    <g fill="#f3e6df" opacity=".55"><ellipse cx="140.5" cy="45.3" rx="3.6" ry="1.5"/><ellipse cx="159.5" cy="45.3" rx="3.6" ry="1.5"/></g>
+    <g fill="#3b2418" opacity=".8"><circle cx="140.8" cy="45.2" r="1.4"/><circle cx="159.2" cy="45.2" r="1.4"/></g>
+    <path d="M136.6 44.4 q4 -2.4 8 0 M155.4 44.4 q4 -2.4 8 0" fill="none" stroke="#5a3022" stroke-width="1" opacity=".6"/>
+    <path d="M134 39.5 q6 -2.5 12 -.5 M154 39 q6 -2 12 .5" fill="none" stroke="#3a2418" stroke-width="1.6" stroke-linecap="round" opacity=".55" filter="url(#b1)"/>
+    <ellipse cx="147" cy="52" rx="1.8" ry="5" fill="#8a4a34" opacity=".3" filter="url(#b1)"/>
+    <path d="M147 56.5 q3 1.4 6 0" fill="none" stroke="#7a3f2c" stroke-width="1.1" stroke-linecap="round" opacity=".5"/>
+    <ellipse cx="151" cy="52" rx="2" ry="6" fill="#f6cdb5" opacity=".35" filter="url(#b1)"/>
+    <path d="M144.5 63 q5.5 1.6 11 0" fill="none" stroke="#8c4436" stroke-width="1.3" stroke-linecap="round" opacity=".55"/>
+    <ellipse cx="150" cy="65" rx="4.5" ry="1.6" fill="#c9806c" opacity=".35" filter="url(#b1)"/>
+    <!-- 볼 -->
+    <ellipse cx="136" cy="56" rx="6" ry="4" fill="#e8907a" opacity=".2" filter="url(#b3)"/>
+    <ellipse cx="164" cy="56" rx="6" ry="4" fill="#e8907a" opacity=".2" filter="url(#b3)"/>
+    <!-- 목 그늘 -->
+    <rect x="137" y="76" width="26" height="16" fill="#6b3424" opacity=".3" filter="url(#b3)"/>
+    <path d="M144 80 L146 94 M156 80 L154 94" stroke="#7a3f2c" stroke-width="1.5" opacity=".3" filter="url(#b1)"/>
+
+    <!-- 쇄골 -->
+    <path d="M147 100 Q130 103 112 103 M153 100 Q170 103 188 103" fill="none" stroke="#7a3f2c" stroke-width="1.6" stroke-linecap="round" opacity=".45" filter="url(#b1)"/>
+    <path d="M146 102 Q130 106 114 106 M154 102 Q170 106 186 106" fill="none" stroke="#f6cdb5" stroke-width="1.6" stroke-linecap="round" opacity=".35" filter="url(#b1)"/>
+    <!-- 어깨 빛 -->
+    <ellipse cx="206" cy="118" rx="7" ry="12" fill="#f6cdb5" opacity=".35" filter="url(#b3)"/>
+    <ellipse cx="94" cy="118" rx="7" ry="12" fill="#f6cdb5" opacity=".35" filter="url(#b3)"/>
+    <!-- 가슴 근육 아래 그늘 -->
+    <path d="M118 150 Q134 162 148 152 M152 152 Q166 162 182 150" fill="none" stroke="#6b3424" stroke-width="4" stroke-linecap="round" opacity=".35" filter="url(#b3)"/>
+    <ellipse cx="133" cy="132" rx="15" ry="12" fill="#f6cdb5" opacity=".3" filter="url(#b6)"/>
+    <ellipse cx="167" cy="132" rx="15" ry="12" fill="#f6cdb5" opacity=".3" filter="url(#b6)"/>
+    <!-- 가운데 선·배 -->
+    <path d="M150 112 L150 228" stroke="#7a3f2c" stroke-width="2" opacity=".25" filter="url(#b1)"/>
+    <ellipse cx="150" cy="190" rx="22" ry="30" fill="#f6cdb5" opacity=".18" filter="url(#b6)"/>
+    <path d="M136 172 q14 3 28 0 M137 192 q13 3 26 0" fill="none" stroke="#7a3f2c" stroke-width="1.5" opacity=".22" filter="url(#b1)"/>
+    <ellipse cx="150" cy="214" rx="2.2" ry="3" fill="#5a2a1a" opacity=".55"/>
+    <!-- 옆구리 그늘 -->
+    <ellipse cx="183" cy="190" rx="5" ry="34" fill="#5a2a1a" opacity=".3" filter="url(#b3)"/>
+    <ellipse cx="117" cy="190" rx="5" ry="34" fill="#5a2a1a" opacity=".3" filter="url(#b3)"/>
+
+    <!-- 팔: 팔꿈치 주름, 앞쪽 빛 -->
+    <path d="M208 190 q6 2 12 0 M80 190 q6 2 12 0" fill="none" stroke="#7a3f2c" stroke-width="1.4" opacity=".4" filter="url(#b1)"/>
+    <ellipse cx="208" cy="160" rx="5" ry="22" fill="#f6cdb5" opacity=".3" filter="url(#b3)"/>
+    <ellipse cx="92" cy="160" rx="5" ry="22" fill="#f6cdb5" opacity=".3" filter="url(#b3)"/>
+    <ellipse cx="214" cy="225" rx="4" ry="20" fill="#f6cdb5" opacity=".25" filter="url(#b3)"/>
+    <ellipse cx="86" cy="225" rx="4" ry="20" fill="#f6cdb5" opacity=".25" filter="url(#b3)"/>
+    <!-- 손가락 사이 -->
+    <path d="M218 278 L218 289 M223 276 L223 287 M82 278 L82 289 M77 276 L77 287" stroke="#6b3424" stroke-width="1" opacity=".5"/>
+
+    <!-- 다리: 무릎, 정강이 빛, 안쪽 그늘 -->
+    <ellipse cx="167" cy="345" rx="8" ry="9" fill="#f6cdb5" opacity=".35" filter="url(#b3)"/>
+    <ellipse cx="133" cy="345" rx="8" ry="9" fill="#f6cdb5" opacity=".35" filter="url(#b3)"/>
+    <path d="M160 352 q7 4 14 0 M126 352 q7 4 14 0" fill="none" stroke="#7a3f2c" stroke-width="1.3" opacity=".4" filter="url(#b1)"/>
+    <ellipse cx="168" cy="380" rx="3" ry="16" fill="#f6cdb5" opacity=".3" filter="url(#b1)"/>
+    <ellipse cx="132" cy="380" rx="3" ry="16" fill="#f6cdb5" opacity=".3" filter="url(#b1)"/>
+    <ellipse cx="170" cy="306" rx="8" ry="24" fill="#f6cdb5" opacity=".25" filter="url(#b6)"/>
+    <ellipse cx="130" cy="306" rx="8" ry="24" fill="#f6cdb5" opacity=".25" filter="url(#b6)"/>
+    <!-- 발등 -->
+    <path d="M160 412 l14 0 M126 412 l14 0" stroke="#f6cdb5" stroke-width="2" opacity=".3" filter="url(#b1)"/>
+
+    <!-- 반바지 -->
+    <g>
+      <path d="M116 226 Q150 232 184 226 L189 244 L192 290 Q174 296 156 292 L152 274 Q150 270 148 274 L144 292 Q126 296 108 290 L111 244 Z" fill="url(#cloth)"/>
+      <path d="M116 226 Q150 232 184 226 L185 234 Q150 240 115 234 Z" fill="#2a2f37"/>
+      <path d="M117 233 Q150 239 183 233" fill="none" stroke="#5a626e" stroke-width="1" opacity=".6"/>
+      <path d="M150 240 L150 268" stroke="#1a1d22" stroke-width="1.5" opacity=".6"/>
+      <path d="M124 270 Q130 262 128 248 M176 270 Q170 262 172 248" fill="none" stroke="#1a1d22" stroke-width="2" opacity=".5" filter="url(#b1)"/>
+      <path d="M110 288 Q126 293 144 290 M156 290 Q174 293 190 288" fill="none" stroke="#5a626e" stroke-width="1" opacity=".5"/>
+    </g>
+  </g>
+
+  <!-- 머리카락 -->
+  <path d="M124 44 C122 22 136 12 150 12 C166 12 179 22 177 44 C175 36 170 30 165 28 C158 33 144 34 132 30 C128 33 126 38 124 44 Z" fill="url(#hair)"/>
+  <path d="M136 18 C146 14 160 15 168 20" fill="none" stroke="#6a4a3a" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>
+  <!-- 귀 -->
+  <ellipse cx="124.5" cy="48" rx="3.5" ry="7" fill="#c98a6e"/>
+  <ellipse cx="175.5" cy="48" rx="3.5" ry="7" fill="#c98a6e"/>
+</svg>
