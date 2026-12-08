@@ -68,3 +68,14 @@ export const saveGlu = list => write(KG, [...list].sort((a, b) => a.time - b.tim
 // 그 밖의 작은 저장값 (음식 점검 진행 중, 발 점검, 위험 점검)
 export const getKey = (k, d = null) => read(k, d);
 export const setKey = (k, v) => { if (v == null) { try { localStorage.removeItem(k); } catch {} return true; } return write(k, v); };
+
+// ── 혈관 건강: 발목-팔 혈압 비율 결과 ──
+// { id, time, kind: 'abi', arm: {sys,dia,pulse}, armSide, ankR: {sys,dia,pulse}|null, ankL: …|null, abiR, abiL }
+const KV = 'hc.vessel';
+export const getVessel = () => read(KV, []);
+export function addVessel(rec) {
+  rec.id = rec.id || String(Date.now());
+  rec.time = rec.time || Date.now();
+  write(KV, [...getVessel(), rec].slice(-300));
+  return rec;
+}

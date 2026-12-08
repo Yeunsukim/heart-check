@@ -2,10 +2,10 @@
 // 하루 시계 그래프, 당뇨 위험 점검, 발 감각 점검(입스위치 터치 검사)
 // 판정 기준: 대한당뇨병학회 진료지침 (공복 100/126, 식후 2시간 140/200, 저혈당 70/54)
 // 핸드폰 카메라로 혈당을 재는 방법은 아직 정확하지 않아서 넣지 않았다. 혈당계 값을 기록·분석한다.
-import { getGlu, saveGlu, getKey, setKey, getProfile, saveProfile, dayKey } from './store.js?v=20261208l';
-import { useSheet, oneOf, toInput } from './bp.js?v=20261208l';
-import { openPhotoReader } from './bpread.js?v=20261208l';
-import { canListen, listen, parseOne } from './voice.js?v=20261208l';
+import { getGlu, saveGlu, getKey, setKey, getProfile, saveProfile, dayKey } from './store.js?v=20261208m';
+import { useSheet, oneOf, toInput } from './bp.js?v=20261208m';
+import { openPhotoReader } from './bpread.js?v=20261208m';
+import { canListen, listen, parseOne } from './voice.js?v=20261208m';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -610,7 +610,7 @@ const SPOTS = [['L1', 129, 50], ['L3', 84, 58], ['L5', 47.5, 86], ['R1', 211, 50
 // 발 그림은 img/feet.svg (실사에 가까운 발등 그림). 그 위에 누르는 동그라미만 얹는다.
 function footSvg(st) {
   return `<svg viewBox="0 0 340 290" class="feetsvg" role="group" aria-label="발 그림. 동그라미를 누르면 느꼈는지 표시돼요">
-    <image href="img/feet.svg?v=20261208l" x="0" y="0" width="340" height="290"/>
+    <image href="img/feet.svg?v=20261208m" x="0" y="0" width="340" height="290"/>
     <text x="80" y="285" text-anchor="middle" class="ft-l">왼발</text><text x="260" y="285" text-anchor="middle" class="ft-l">오른발</text>
     ${SPOTS.map(([id, x, y]) => { const v = st[id]; return `<g class="fspot ${v || ''}" data-spot="${id}" role="button" tabindex="0" aria-label="${id[0] === 'L' ? '왼발' : '오른발'} ${id[1]}번째 발가락: ${v === 'yes' ? '느꼈어요' : v === 'no' ? '못 느꼈어요' : '아직'}">
       <circle cx="${x}" cy="${y}" r="24" class="hit"/>${v ? '' : `<circle cx="${x}" cy="${y}" r="19" class="ring2"/>`}<circle cx="${x}" cy="${y}" r="13" class="fdot"/>

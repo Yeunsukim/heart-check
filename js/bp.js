@@ -1,9 +1,9 @@
 // 혈압: 기록하기(사진·말·버튼), 측정 도우미, 특별 점검(7일 집 혈압·양팔 비교·누웠다 일어서기), 그래프, 병원용 요약
 // 판정 기준: 대한고혈압학회 진료지침(진료실 혈압), 집 혈압 평균은 135/85 기준
-import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey } from './store.js?v=20261208l';
-import { todaySlots, hmText } from './meds.js?v=20261208l';
-import { openPhotoReader } from './bpread.js?v=20261208l';
-import { canListen, listen } from './voice.js?v=20261208l';
+import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey, getVessel, addVessel } from './store.js?v=20261208m';
+import { todaySlots, hmText } from './meds.js?v=20261208m';
+import { openPhotoReader } from './bpread.js?v=20261208m';
+import { canListen, listen } from './voice.js?v=20261208m';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -49,18 +49,18 @@ function when(t) {
   if (d.toDateString() === y.toDateString()) return `어제 ${hm}`;
   return `${d.getMonth() + 1}월 ${d.getDate()}일 ${hm}`;
 }
-const mdT = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+export const mdT = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const md = day => { const [, m, d] = day.split('-').map(Number); return `${m}/${d}`; };
 // 여러 번 잰 기록은 한 번씩 따로 펼친다
-const flat = recs => recs.flatMap(r => (r.readings?.length ? r.readings : [r]));
-function mean(list) {
+export const flat = recs => recs.flatMap(r => (r.readings?.length ? r.readings : [r]));
+export function mean(list) {
   if (!list.length) return null;
   const avg = k => Math.round(list.reduce((s, x) => s + x[k], 0) / list.length);
   const ps = list.filter(x => x.pulse);
   return { sys: avg('sys'), dia: avg('dia'), pulse: ps.length ? Math.round(ps.reduce((s, x) => s + x.pulse, 0) / ps.length) : null, n: list.length };
 }
 // 평소 집에서 앉아서 잰 기록 (특별 점검의 누운·선 값과 병원 값은 뺀다)
-const homeSit = list => list.filter(r => r.place !== 'clinic' && (r.pos || 'sit') === 'sit' && r.kind !== 'orth');
+export const homeSit = list => list.filter(r => r.place !== 'clinic' && (r.pos || 'sit') === 'sit' && r.kind !== 'orth');
 
 // 그날 약을 다 먹었는지 (약이 없거나 아직 먹을 때가 안 됐으면 null)
 function dayMedsOk(day) {
@@ -414,12 +414,47 @@ function orthResult(recs) {
   }
   return { lv, t, p, a, lie, s1, s3, time: (s3 || s1).time, dropS, dropD, rise, dizzy };
 }
+// 발목-팔 혈압 비율: 발목 위 숫자 ÷ 팔 위 숫자 (미국심장학회 기준)
+//   0.90 이하 다리 혈관이 좁아짐(말초동맥질환) 의심, 0.91~0.99 경계, 1.00~1.40 정상, 1.40 초과 혈관이 딱딱해 제대로 못 잼
+export function abiClass(v) {
+  if (v == null) return null;
+  if (v > 1.4) return { lv: 2, name: '혈관이 딱딱함', hi: true };
+  if (v >= 1.0) return { lv: 0, name: '정상' };
+  if (v >= 0.91) return { lv: 1, name: '경계' };
+  return { lv: 2, name: v < 0.5 ? '많이 좁아짐 의심' : '좁아짐 의심' };
+}
+export function abiResult(r) {
+  const legs = [['오른쪽', r.abiR], ['왼쪽', r.abiL]].filter(([, v]) => v != null).map(([n, v]) => ({ n, v, c: abiClass(v) }));
+  if (!legs.length) return null;
+  const low = legs.filter(l => !l.c.hi).sort((a, b) => a.v - b.v)[0], high = legs.find(l => l.c.hi);
+  const worst = low && low.c.lv >= (high ? 2 : 0) ? low : high || low;
+  const lv = Math.max(...legs.map(l => l.c.lv));
+  let t, p, a;
+  if (low && low.c.lv === 2) {
+    t = '다리 혈관이 좁아졌을 수 있어요';
+    p = `${low.n} 발목 혈압이 팔의 ${Math.round(low.v * 100)}%예요. 0.90보다 낮으면 다리로 가는 혈관이 좁아졌을 때(말초동맥질환) 보이는 값이에요. 다리 혈관이 좁으면 심장·뇌 혈관도 좁아져 있을 때가 많아요.`;
+    a = '진료 때 이 결과를 보여 주고 병원 "발목-팔 혈압 지수(ABI) 검사"를 받아 보세요. 걸을 때 종아리가 아프다가 쉬면 나아지거나, 발에 잘 낫지 않는 상처가 있으면 꼭 말씀하세요.';
+  } else if (high) {
+    t = '발목 혈관이 딱딱해서 제대로 재지 못했을 수 있어요';
+    p = `${high.n} 발목 값이 팔의 ${Math.round(high.v * 100)}%예요. 1.40보다 높으면 혈관 벽이 굳어서 띠로 눌러도 잘 안 눌리는 경우예요. 당뇨나 콩팥병이 오래되면 흔해요.`;
+    a = '이 값만으로는 혈관이 좁은지 알 수 없어요. 진료 때 보여 주고, 필요하면 병원에서 발가락 혈압 검사를 받아 보세요.';
+  } else if (lv === 1) {
+    t = '경계 값이에요';
+    p = `${low.n} 발목 혈압이 팔의 ${Math.round(low.v * 100)}%예요. 0.91~0.99는 정상과 좁아짐 사이의 경계예요.`;
+    a = '다른 날 한 번 더 재 보세요. 혈압·혈당·콜레스테롤 관리와 금연, 걷기 운동이 다리 혈관을 지켜 줘요.';
+  } else {
+    t = '다리 혈관 흐름이 괜찮아요';
+    p = `발목 혈압이 팔과 비슷하거나 조금 높아요 (${legs.map(l => `${l.n} ${l.v.toFixed(2)}`).join(', ')}). 1.00~1.40이 정상이에요.`;
+    a = '좋아요. 1년에 한 번쯤 다시 재 보세요. 걸을 때 다리가 아파지면 그때 다시 재요.';
+  }
+  return { lv, t, p, a, legs, worst, time: r.time };
+}
 const groupsOf = (list, kind) => {
   const m = new Map();
   list.filter(r => r.kind === kind && r.group).forEach(r => { if (!m.has(r.group)) m.set(r.group, []); m.get(r.group).push(r); });
   return [...m.values()];
 };
-const lastArms = list => groupsOf(list, 'arms').map(armsResult).filter(Boolean).pop();
+export const lastArms = list => groupsOf(list, 'arms').map(armsResult).filter(Boolean).pop();
 const lastOrth = list => groupsOf(list, 'orth').map(orthResult).filter(Boolean).pop();
 function orthTable(o) {
   const row = (n, r, base) => r ? `<tr><th>${n}</th><td><b>${r.sys}/${r.dia}</b>${base && base !== r ? `<small class="${base.sys - r.sys >= 20 ? 'bad' : ''}">${r.sys - base.sys > 0 ? '+' : ''}${r.sys - base.sys}</small>` : ''}</td><td>${r.pulse ?? '-'}</td></tr>` : '';
@@ -435,8 +470,17 @@ const PREP = [
   '맨팔에 띠를 감고, 팔은 탁자에 올려 심장 높이에 둬요',
   '재는 동안에는 말하지 않아요',
 ];
-const RUN_NAME = { guide: '측정 도우미', arms: '양팔 비교', orth: '누웠다 일어서기' };
+const RUN_NAME = { guide: '측정 도우미', arms: '양팔 비교', orth: '누웠다 일어서기', abi: '발목-팔 혈압 비율' };
 function stepsFor(kind) {
+  if (kind === 'abi') return [
+    { t: 'check', title: '발목-팔 혈압 비율을 준비해요', img: 'img/abi.svg?v=20261208m', items: ['침대나 바닥에 반듯이 누워서 해요', '바지는 무릎 아래까지 걷고, 양말은 벗어요', '띠는 팔에 쓰던 혈압계 띠 하나로 해요. 팔 → 오른 발목 → 왼 발목 차례로 옮겨 감아요', '발목에 감기 힘들면 가족에게 도와 달라고 하세요'], note: '발목 띠는 복숭아뼈 바로 위(2~3cm)에, 호스가 발등 쪽으로 오게 감아요. 띠가 발목 굵기에 너무 크거나 작으면 값이 틀려요.' },
+    { t: 'rest', secs: 300, title: '누워서 5분 쉬어요', sub: '팔과 다리가 심장과 같은 높이에 있어야 해요' },
+    { t: 'read', key: 'arm', title: '누운 채로 팔에서 재 주세요', sub: '평소 재는 팔(힘이 있는 쪽)에 감아요' },
+    { t: 'wait', secs: 60, title: '띠를 오른쪽 발목에 감아요', sub: '복숭아뼈 위 2~3cm, 호스는 발등 쪽' },
+    { t: 'read', key: 'ankR', title: '오른쪽 발목에서 재 주세요', skip: '오른쪽은 못 재요' },
+    { t: 'wait', secs: 60, title: '띠를 왼쪽 발목으로 옮겨요', sub: '같은 자리(복숭아뼈 위)에 감아요' },
+    { t: 'read', key: 'ankL', title: '왼쪽 발목에서 재 주세요', skip: '왼쪽은 못 재요' },
+  ];
   if (kind === 'arms') return [
     { t: 'check', title: '양팔 비교를 준비해요', items: [...PREP.slice(0, 3), '두 팔 모두 맨팔로 해요. 띠를 다른 팔로 옮겨 감아야 해요'], note: '한쪽 팔에 마비가 있으면 그쪽 혈압이 다르게 나올 수 있어요. 결과를 볼 때 참고해 주세요.' },
     { t: 'rest', secs: 300, title: '5분 동안 편히 쉬어요', sub: '원이 커지면 들이마시고, 작아지면 내쉬어요' },
@@ -463,9 +507,9 @@ function stepsFor(kind) {
     { t: 'read', key: 'r2', title: '두 번째로 재 주세요' },
   ];
 }
-export function startBpRun(kind) {
+export function startBpRun(kind, back) {
   clearInterval(tick); tick = null;
-  run = { kind, steps: stepsFor(kind), i: 0, vals: {}, group: String(Date.now()) };
+  run = { kind, steps: stepsFor(kind), i: 0, vals: {}, group: String(Date.now()), back };
   const box = document.getElementById('bpRunBox');
   if (location.hash === '#bp-run' && box) { keepAwake(); renderStep(box); } else location.hash = 'bp-run';
 }
@@ -506,9 +550,9 @@ function renderStep(box) {
   let h = head;
   let form = null;
   if (run.done) {
-    h += run.html + `<button class="btn big primary" data-go="bp"><i class="material-icons">check</i>끝내기</button>`;
+    h += run.html + `<button class="btn big primary" data-go="${run.back || 'bp'}"><i class="material-icons">check</i>끝내기</button>`;
   } else if (s.t === 'check') {
-    h += `<h1>${s.title}</h1><ul class="checks">${s.items.map(i => `<li><i class="material-icons">check_circle</i><span>${i}</span></li>`).join('')}</ul>
+    h += `<h1>${s.title}</h1>${s.img ? `<img src="${s.img}" class="bwimg" width="340" height="210" alt="누워서 팔꿈치 위와 발목 복숭아뼈 위에 혈압계 띠를 감은 그림">` : ''}<ul class="checks">${s.items.map(i => `<li><i class="material-icons">check_circle</i><span>${i}</span></li>`).join('')}</ul>
       ${s.note ? `<p class="notice"><i class="material-icons">info</i>${s.note}</p>` : ''}
       <button class="btn big primary" data-next><i class="material-icons">play_arrow</i>준비됐어요</button>`;
   } else if (s.t === 'rest' || s.t === 'wait') {
@@ -517,9 +561,10 @@ function renderStep(box) {
       <p class="fine" style="text-align:center;margin:10px 0 14px">시간이 되면 소리와 진동으로 알려 드려요. 화면은 꺼지지 않아요.</p>
       <button class="btn ghost" data-next><i class="material-icons">skip_next</i>건너뛰기</button>`;
   } else if (s.t === 'read') {
-    h += `<h1>${s.title}</h1><p class="lead">혈압계 시작 버튼을 누르고, 끝나면 나온 숫자를 넣어 주세요.</p><div id="runForm"></div>
+    h += `<h1>${s.title}</h1><p class="lead">${s.sub ? `${s.sub}. ` : ''}혈압계 시작 버튼을 누르고, 끝나면 나온 숫자를 넣어 주세요.</p><div id="runForm"></div>
       <p class="warn" id="runMsg" hidden></p>
-      <button class="btn big primary" data-next><i class="material-icons">arrow_forward</i>다음</button>`;
+      <button class="btn big primary" data-next><i class="material-icons">arrow_forward</i>다음</button>
+      ${s.skip ? `<button class="btn ghost" data-skip><i class="material-icons">skip_next</i>${s.skip}</button>` : ''}`;
   } else if (s.t === 'stand') {
     h += `<h1>${s.title}</h1><p class="lead">${s.sub}</p><div class="standart"><i class="material-icons">accessibility_new</i></div>
       <button class="btn big primary" data-next><i class="material-icons">check</i>일어섰어요</button>`;
@@ -561,13 +606,23 @@ export function bpRunClick(e, box) {
   if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
   actx?.resume?.();
   const again = e.target.closest('[data-bp-run]');
-  if (again) { startBpRun(again.dataset.bpRun); return; }
+  if (again) { startBpRun(again.dataset.bpRun, run.back); return; }
   const s = run.steps[run.i];
   if (e.target.closest('[data-run-stop]')) {
     // 누웠다 일어서기에서 어지러워 멈추면, 그때까지 잰 값으로 결과를 보여 준다
     if (run.kind === 'orth' && run.vals.lie) { run.vals.dizzy = 'yes'; finishRun(); renderStep(box); return; }
     if (run.kind === 'guide' && run.vals.r1) { finishRun(); renderStep(box); return; }
-    stopBpRun(); location.hash = 'bp'; return;
+    if (run.kind === 'abi' && run.vals.arm && (run.vals.ankR || run.vals.ankL)) { finishRun(); renderStep(box); return; }
+    const back = run.back || 'bp';
+    stopBpRun(); location.hash = back; return;
+  }
+  if (e.target.closest('[data-skip]')) {
+    // 발목 하나는 못 재도 다른 쪽으로 결과를 낸다
+    run.vals[s.key] = null;
+    if (s.key === 'ankL' && !run.vals.ankR) { const m = box.querySelector('#runMsg'); m.textContent = '발목을 한쪽은 재야 결과를 낼 수 있어요.'; m.hidden = false; return; }
+    if (s.key === 'ankR') { run.i++; } // 오른쪽을 건너뛰면 "옮겨 감기" 기다림도 건너뛴다
+    next(box);
+    return;
   }
   if (e.target.closest('[data-next]')) {
     if (s.t === 'read') {
@@ -623,6 +678,20 @@ function finishRun() {
       <div class="card finding l${o.lv}"><h3>${o.t}</h3><p>${o.p}</p><p class="act">${o.a}</p></div>`
       : `<div class="card finding l1"><h3>선 뒤에 재지 못했어요</h3><p>${V.dizzy === 'yes' ? '어지러워서 멈췄어요. 일어설 때 어지럽다는 것 자체가 중요한 정보예요.' : '서서 잰 값이 없어서 비교하지 못했어요.'}</p><p class="act">지금은 앉거나 누워서 쉬세요. 자주 그러면 진료 때 이야기해 주세요.</p></div>`;
   }
+  if (run.kind === 'abi') {
+    const arm = V.arm, r2 = v => Math.round(v * 100) / 100;
+    const ab = v => (v && arm ? r2(v.sys / arm.sys) : null);
+    const rec = addVessel({ kind: 'abi', time: Date.now(), arm, armSide: prof.bpArm || 'left', ankR: V.ankR || null, ankL: V.ankL || null, abiR: ab(V.ankR), abiL: ab(V.ankL) });
+    const r = abiResult(rec);
+    const cell = (n, v, x) => `<div><span>${n}</span><b>${x ? `${x.sys}/${x.dia}` : '–'}</b>${v != null ? `<small class="abiv l${abiClass(v).lv}">비율 ${v.toFixed(2)} · ${abiClass(v).name}</small>` : ''}</div>`;
+    html = r ? `<div class="verdict v${r.lv}"><i class="material-icons">timeline</i><h1>${r.t}</h1><p>발목 ÷ 팔 = ${r.legs.map(l => `${l.n} ${l.v.toFixed(2)}`).join(' · ')}</p></div>
+      <div class="card abicmp">${cell('팔', null, arm)}${cell('오른 발목', rec.abiR, rec.ankR)}${cell('왼 발목', rec.abiL, rec.ankL)}</div>
+      <div class="card finding l${r.lv}"><h3>${r.t}</h3><p>${r.p}</p><p class="act">${r.a}</p></div>
+      <p class="fine">집 혈압계로 잰 값은 병원 검사보다 덜 정확해요. 특히 혈관이 좁은 경우를 놓칠 수 있어서, 결과가 정상이어도 걸을 때 다리가 아프면 진료를 받아 보세요. 누워서 잰 값이라 혈압 기록에는 넣지 않았어요.</p>`
+      : '<div class="card"><p>팔과 발목을 모두 재야 비율을 낼 수 있어요. 다음에 다시 해 주세요.</p></div>';
+    run.done = true; run.html = html;
+    return;
+  }
   saveBp(list);
   run.done = true;
   run.html = html;
@@ -673,6 +742,7 @@ const SPECIAL = [
   ['bp7', 'calendar_month', '7일 집 혈압 점검', '진짜 고혈압인지 평균으로 확인'],
   ['arms', 'compare_arrows', '양팔 비교', '팔로 가는 혈관이 좁아졌는지 단서'],
   ['orth', 'airline_seat_recline_normal', '누웠다 일어서기', '일어설 때 어지러운 이유 찾기'],
+  ['abi', 'timeline', '발목-팔 혈압 비율', '다리 혈관이 좁아졌는지 단서'],
   ['report', 'description', '병원에 보여 주기', '2주 기록을 한 장으로'],
 ];
 let showAll = false;
@@ -704,6 +774,7 @@ export function drawBp(box) {
     arms: arms ? `지난번 차이 ${arms.ds} · ${mdT(arms.time)}` : null,
     orth: orth ? `지난번: ${orth.lv >= 2 ? '많이 떨어짐' : '괜찮음'} · ${mdT(orth.time)}` : null,
     bp7: getBp7() ? '진행 중' : null,
+    abi: (() => { const v = getVessel().filter(x => x.kind === 'abi').pop(); const r = v && abiResult(v); return r ? `지난번 ${r.worst.v.toFixed(2)} · ${mdT(r.time)}` : null; })(),
   };
   h += `<h2 class="sub">특별 점검</h2><div class="sptiles">${SPECIAL.map(([k, ic, t, d]) => `
     <button class="sptile" data-sp="${k}"><span class="ic"><i class="material-icons">${ic}</i></span><b>${t}</b><small>${sub[k] || d}</small></button>`).join('')}</div>`;
