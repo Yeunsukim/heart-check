@@ -1,6 +1,6 @@
 // 카메라로 손가락 맥박 재기
 // 손가락이 카메라를 덮고 있는 동안의 밝기를 "구간"으로 모은다.
-import { fakeRR, fakePPG, segmentRR, median } from './signal.js?v=20261208n';
+import { fakeRR, fakePPG, segmentRR, median, pulseShape } from './signal.js?v=20261208o';
 
 export const MEASURE_SEC = 60;
 const SETTLE_MS = 1500; // 손가락을 대고 처음 1.5초는 흔들려서 버린다
@@ -46,7 +46,10 @@ export class PulseMeter {
   // 시험 모드: 주소 끝에 ?test=normal (또는 af, slow, fast, pvc, sinusarr, motion)
   startFake(kind) {
     const motion = kind === 'motion';
-    const sig = fakePPG(fakeRR(motion ? 'normal' : kind, MEASURE_SEC + 10, 5), { motion, noise: motion ? 2 : 0.6 });
+    // 파형 모양 시험: young(말랑) · older(나이 든) · stiff(딱딱)
+    const SHAPE = { young: { dia: 0.42, diaAmp: 0.5, diaW: 0.07 }, older: { dia: 0.30, diaAmp: 0.45, diaW: 0.09 }, stiff: { dia: 0.22, diaAmp: 0.6, diaW: 0.08 } };
+    const rrKind = motion || SHAPE[kind] ? 'normal' : kind;
+    const sig = fakePPG(fakeRR(rrKind, MEASURE_SEC + 10, 5), { motion, noise: motion ? 2 : 0.6, ...(SHAPE[kind] || {}) });
     const t0 = performance.now();
     let i = 0;
     const tick = () => {
@@ -133,8 +136,14 @@ export class PulseMeter {
     if (this.stopped) return;
     this.closeSegment();
     const segs = this.segments.map(s => segmentRR(s));
+    // 맥박 파형 모양: 좋은 박동이 가장 많은 구간 하나로 본다
+    let shape = null;
+    try {
+      const all = this.segments.map((s, i) => pulseShape(s, segs[i])).filter(Boolean);
+      shape = all.filter(x => !x.bad && x.fit >= 0.9).sort((a, b) => b.beats - a.beats)[0] || (all.length ? { bad: 'noisy' } : null);
+    } catch { shape = null; }
     this.stop();
-    this.onDone?.(segs);
+    this.onDone?.(segs, shape);
   }
 
   stop() {

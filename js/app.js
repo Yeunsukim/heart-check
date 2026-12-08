@@ -1,16 +1,17 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208n';
-import { PulseMeter } from './pulse.js?v=20261208n';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208n';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208n';
-import { enableReorder } from './reorder.js?v=20261208n';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208n';
-import { drawPushCard, syncPush } from './push.js?v=20261208n';
-import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208n';
-import { drawBreath, drawBreathRun, breathHomeRow, stopBreath, breathClick } from './breath.js?v=20261208n';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208n';
-import { drawVessel } from './vessel.js?v=20261208n';
-import { drawToilet, toiletHomeRow } from './toilet.js?v=20261208n';
+import { judgePulse, limitsFor } from './signal.js?v=20261208o';
+import { PulseMeter } from './pulse.js?v=20261208o';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208o';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208o';
+import { enableReorder } from './reorder.js?v=20261208o';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208o';
+import { drawPushCard, syncPush } from './push.js?v=20261208o';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208o';
+import { drawBreath, drawBreathRun, breathHomeRow, stopBreath, breathClick } from './breath.js?v=20261208o';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208o';
+import { drawVessel } from './vessel.js?v=20261208o';
+import { drawToilet, toiletHomeRow } from './toilet.js?v=20261208o';
+import { shapeCardHtml } from './pwave.js?v=20261208o';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -361,9 +362,9 @@ function startRun() {
       const h = document.querySelector('.livebpm .beat');
       h.classList.remove('on'); void h.offsetWidth; h.classList.add('on');
     },
-    onDone: segs => {
+    onDone: (segs, shape) => {
       const m = meter; meter = null;
-      showResult(segs);
+      showResult(segs, shape);
       void m;
     },
   });
@@ -411,7 +412,7 @@ function drawWave() {
 
 $('#stopRun').addEventListener('click', () => { if (meter) { meter.stop(); meter = null; } location.hash = 'pulse-intro'; });
 
-function showResult(segs) {
+function showResult(segs, shape) {
   const profile = profileForJudge(getProfile() || {});
   const j = judgePulse(segs, profile);
   // 불규칙이 처음 나오면 바로 진료 안내를 하지 않고 한 번 더 재서 확인한다.
@@ -433,6 +434,7 @@ function showResult(segs) {
     quality: Math.round(j.quality * 100), rr, limits: limitsFor(profile),
     pacemaker: profile.pacemaker === 'yes',
     torch: !!lastTorch,
+    shape: j.bad ? null : shape || null,
   });
   shownRecord = rec;
   location.hash = 'pulse-result';
@@ -468,6 +470,7 @@ function drawResult() {
       const t = findingText(f, rec);
       h += `<div class="card finding l${f.level}"><h3>${t.t}</h3><p>${t.p}</p><p class="act">${t.a}</p></div>`;
     }
+    h += shapeCardHtml(rec, getRecords().filter(r => r.type === 'pulse' && !r.bad), getProfile() || {});
     if (rec.relax != null) {
       const word = rec.relax >= 60 ? '편안해요' : rec.relax >= 30 ? '보통이에요' : '긴장·피로가 있어요';
       h += `<div class="card"><div class="label">몸의 긴장도 (심박변이도)</div>

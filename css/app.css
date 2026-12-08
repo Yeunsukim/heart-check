@@ -762,3 +762,5 @@ div.bprow { cursor: default; }
 .bsn b { font-size: 17px; }
 .bsn small { font-size: 13px; color: var(--mute); font-weight: 600; }
 .linkbtn { background: none; border: 0; padding: 4px 2px; color: #ff8a70; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.pwsvg { display: block; width: 100%; height: auto; margin: 6px 0 4px; }
+.pwl { font-size: 12px; font-weight: 800; fill: #ffb3a3; paint-order: stroke; stroke: #15171b; stroke-width: 4px; }

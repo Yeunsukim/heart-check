@@ -2,8 +2,9 @@
 //   ① 혈압 목표 지키기 (지난 14일)  ② 맥압 (위 − 아래, 지난 30일)
 //   ③ 양팔 혈압 차이 (혈압 화면의 "양팔 비교")  ④ 발목-팔 혈압 비율
 // 모두 참고용. 위험 신호는 진료로 안내한다.
-import { getBp, getProfile, getVessel, dayKey } from './store.js?v=20261208n';
-import { startBpRun, homeSit, flat, mean, lastArms, abiResult, abiClass, mdT } from './bp.js?v=20261208n';
+import { getBp, getProfile, getVessel, dayKey, getRecords } from './store.js?v=20261208o';
+import { startBpRun, homeSit, flat, mean, lastArms, abiResult, abiClass, mdT } from './bp.js?v=20261208o';
+import { SHAPE_CLS, stiffIndex, shapeTrend } from './pwave.js?v=20261208o';
 
 const DOT = ['d0', 'd1', 'd2', 'd3'];
 
@@ -44,6 +45,10 @@ export function drawVessel(box) {
   const g = goalInfo(), pp = ppInfo(), arms = lastArms(getBp());
   const abiRec = getVessel().filter(x => x.kind === 'abi').pop(), abi = abiRec && abiResult(abiRec);
   const abiAll = getVessel().filter(x => x.kind === 'abi');
+  const prof = getProfile() || {};
+  const pulses = getRecords().filter(r => r.type === 'pulse' && !r.bad);
+  const pw = pulses.filter(r => r.shape && !r.shape.bad && r.shape.cls).pop();
+  const pwSi = pw && stiffIndex(pw.shape, prof), pwTr = pw && shapeTrend(pulses, prof);
 
   let h = `<div class="hero glass"><div class="label">혈관 건강 한눈에</div>
     <div class="vrows">
@@ -51,10 +56,12 @@ export function drawVessel(box) {
       ${row('height', '맥압', pp.lv == null ? '–' : `${pp.pp}`, pp.lv == null ? '혈압 기록이 3번 이상 필요해요' : `위 − 아래 숫자, 30일 평균 · ${pp.lv ? '60 이상' : '60 아래'}`, pp.lv)}
       ${row('compare_arrows', '양팔 차이', arms ? `${arms.ds}` : '–', arms ? `위 숫자 차이 · ${mdT(arms.time)} · ${arms.lv === 2 ? '큼' : arms.lv === 1 ? '조금 다름' : '비슷함'}` : '아직 안 했어요', arms ? arms.lv : null)}
       ${row('timeline', '발목-팔 비율', abi ? abi.worst.v.toFixed(2) : '–', abi ? `${mdT(abi.time)} · ${abiClass(abi.worst.v).name}` : '아직 안 했어요', abi ? abi.lv : null)}
+      ${row('ssid_chart', '맥박 모양', pw ? (pwSi != null ? `${pwSi}` : `${pw.shape.cls}형`) : '–', pw ? `${mdT(pw.time)} · ${pw.shape.cls}형${pwSi != null ? ' · 경직도 지수' : ''}${pwTr ? ` · 지난 기록보다 ${pwTr.dir > 0 ? '딱딱' : pwTr.dir < 0 ? '말랑' : '비슷'}` : ''}` : '맥박 검사를 하면 함께 봐요', pw ? SHAPE_CLS[pw.shape.cls][2] : null)}
     </div></div>`;
 
   h += `<button class="btn big primary" data-vs="abi"><i class="material-icons">timeline</i>발목-팔 혈압 비율 재기 <small class="btn-sub">누워서 · 약 10분</small></button>
-    <button class="btn big" data-vs="arms"><i class="material-icons">compare_arrows</i>양팔 혈압 비교하기 <small class="btn-sub">앉아서 · 약 8분</small></button>`;
+    <button class="btn big" data-vs="arms"><i class="material-icons">compare_arrows</i>양팔 혈압 비교하기 <small class="btn-sub">앉아서 · 약 8분</small></button>
+    <button class="btn big" data-go="pulse-intro"><i class="material-icons">ssid_chart</i>맥박 모양 보기 <small class="btn-sub">맥박 검사 · 1분</small></button>`;
 
   // 하나씩 풀어서 설명
   const card = (lv, title, body, act) => `<div class="card finding l${lv ?? 0}"><h3>${title}</h3><p>${body}</p>${act ? `<p class="act">${act}</p>` : ''}</div>`;
@@ -68,7 +75,7 @@ export function drawVessel(box) {
   h += card(arms?.lv, '③ 양팔 혈압 차이', '양팔을 차례로 재서 위 숫자가 <b>10 이상</b> 차이 나면 팔로 가는 큰 혈관이 좁아졌을 수 있다는 단서예요. <b>15 이상</b>이면 진료를 권해요.'
     + (arms ? ` 지난번 차이는 <b>${arms.ds}</b>이었어요.` : ''), '한쪽 팔에 마비가 있으면 그쪽 혈압이 다르게 나올 수 있어서, 결과를 볼 때 참고해 주세요.');
   h += `<div class="card finding l${abi?.lv ?? 0}"><h3>④ 발목-팔 혈압 비율</h3>
-    <img src="img/abi.svg?v=20261208n" class="bwimg" width="340" height="210" alt="누워서 팔꿈치 위와 발목 복숭아뼈 위에 혈압계 띠를 감은 그림">
+    <img src="img/abi.svg?v=20261208o" class="bwimg" width="340" height="210" alt="누워서 팔꿈치 위와 발목 복숭아뼈 위에 혈압계 띠를 감은 그림">
     <p>누워서 발목 혈압을 팔 혈압으로 나눈 값이에요. 다리 혈관이 좁아지면 발목 혈압이 낮아져요. 병원 혈관 검사(ABI)와 같은 원리예요.</p>
     <div class="crits">
       <div class="crit ok"><span class="cn">정상</span><b>1.00~1.40</b><span class="cs">다리 혈관 흐름이 괜찮아요</span><i class="material-icons">check_circle</i></div>
@@ -86,7 +93,10 @@ export function drawVessel(box) {
     }).join('');
   }
 
-  h += `<p class="fine">손가락 맥박 검사의 파형 모양으로 "혈관 나이"를 보는 기능은 다음에 더해요. 하트로그는 참고용이에요. 진단은 의사와 상의하세요.</p>`;
+  h += card(pw ? SHAPE_CLS[pw.shape.cls][2] : 0, '⑤ 맥박 모양 (혈관 탄력)', '손가락 맥박 검사 때 파형 모양도 함께 봐요. 심장에서 나간 물결이 몸 끝에서 되돌아오는데, 혈관이 말랑하면 되돌아오는 물결이 늦게 따로 보이고, 굳으면 빨리 와서 첫 물결에 섞여요. 이 둘 사이 시간으로 <b>경직도 지수</b>(키 ÷ 시간)를 구해요.'
+    + (pw ? ` 지난번에는 <b>${pw.shape.cls}형</b>${pwSi != null ? `, 경직도 지수 <b>${pwSi}</b>` : ''}이었어요.` : ''),
+    '핸드폰 카메라로 본 참고값이라, 같은 시간대·따뜻한 손·살짝 댄 손가락으로 재서 내 기록끼리 비교하세요.' + (prof.height ? '' : ' 내 정보에 키를 넣으면 경직도 지수도 보여요.'));
+  h += `<p class="fine">하트로그는 참고용이에요. 진단은 의사와 상의하세요.</p>`;
   box.innerHTML = h;
   box.onclick = e => {
     const b = e.target.closest('[data-vs]');

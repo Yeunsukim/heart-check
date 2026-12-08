@@ -349,7 +349,7 @@ export function fakeRR(kind, seconds = 65, seed = 7) {
 }
 
 // 박동 간격 목록으로 카메라 빨간색 밝기 흉내 (시각 ms, 빨강, 초록)
-export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false, weak = 0, seed = 3 } = {}) {
+export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false, weak = 0, seed = 3, dia = 0.38, diaAmp = 0.35, diaW = 0.08 } = {}) {
   const r = rng(seed);
   const beats = [], amps = []; let acc = 0.5;
   for (const v of rr) { beats.push(acc); amps.push(r() < weak ? 0.12 : 1); acc += v; }
@@ -361,7 +361,7 @@ export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false
     for (let k = 0; k < beats.length; k++) {
       const d = s - beats[k];
       if (d < -0.3 || d > 1.2) continue;
-      p += amps[k] * (Math.exp(-((d - 0.12) ** 2) / (2 * 0.06 ** 2)) + 0.35 * Math.exp(-((d - 0.38) ** 2) / (2 * 0.08 ** 2)));
+      p += amps[k] * (Math.exp(-((d - 0.12) ** 2) / (2 * 0.06 ** 2)) + diaAmp * Math.exp(-((d - dia) ** 2) / (2 * diaW ** 2)));
     }
     let base = 190 + 6 * Math.sin(2 * Math.PI * 0.25 * s) + 3 * Math.sin(2 * Math.PI * 0.05 * s);
     if (motion && r() < 0.03) base += (r() - 0.5) * 80;
@@ -371,4 +371,86 @@ export function fakePPG(rr, { fs = 29.5, noise = 0.6, jitter = 4, motion = false
     tm += 1000 / fs + (r() - 0.5) * jitter;
   }
   return { t, r: red, g: green };
+}
+
+// ── 맥박 파형 모양 (혈관 탄력 단서) ──
+// 심장이 피를 내보내면 첫 물결(수축기)이 오고, 피가 다리 쪽에서 되돌아온 물결(반사파)이 뒤따라 온다.
+// 혈관이 말랑하면 되돌아오는 물결이 늦고 뚜렷하게 따로 보이고(두 번째 봉우리),
+// 굳으면 빨리 돌아와 첫 물결에 섞여서 모양이 뭉툭해진다.
+// 좋은 박동 여러 개를 겹쳐 평균 내서 잡음을 줄인 뒤 본다.
+//   cls: 도버 분류 1(골이 뚜렷) 2(평평) 3(꺾임만) 4(안 보임)  ·  dt: 두 물결 사이 시간(ms)
+//   ri: 두 번째 물결 높이 ÷ 첫 물결 높이(%)  ·  rise: 발에서 꼭대기까지(ms)
+// (가속도 맥파 지수는 1초 30장 카메라로는 너무 흔들려서 쓰지 않는다)
+export function pulseShape(seg, res, fs = FS) {
+  if (!seg || !res?.peaks?.length || res.peaks.length < 12 || !res.channel) return null;
+  const raw = resample(seg.t, seg[res.channel], fs);
+  const x = bandpass(raw, fs, 0.5, 8).map(v => -v);
+  const pk = res.peaks.map(p => Math.round(p));
+  const m = median(pk.slice(1).map((v, i) => v - pk[i]));
+  if (!m) return null;
+  const pre = Math.round(0.3 * m), len = Math.round(1.0 * m);
+  // 박동마다 잘라서 높이를 맞춘다 (발=0, 꼭대기=1)
+  const cut = pk.map(p => {
+    if (p - pre < 0 || p - pre + len > x.length) return null;
+    const s = Array.from(x.slice(p - pre, p - pre + len));
+    const lo = Math.min(...s.slice(0, pre + 1)), hi = s[pre];
+    if (!(hi - lo > 0)) return null;
+    return s.map(v => (v - lo) / (hi - lo));
+  }).filter(Boolean);
+  if (cut.length < 10) return null;
+  const avgOf = arr => arr[0].map((_, k) => arr.reduce((s, b) => s + b[k], 0) / arr.length);
+  const corr = (a, b) => { const ma = mean(a), mb = mean(b); let n = 0, da = 0, db = 0; for (let k = 0; k < a.length; k++) { n += (a[k] - ma) * (b[k] - mb); da += (a[k] - ma) ** 2; db += (b[k] - mb) ** 2; } return n / Math.sqrt(da * db || 1); };
+  let tpl = avgOf(cut);
+  const good = cut.filter(b => corr(b, tpl) >= 0.9);
+  if (good.length < 10) return { bad: 'noisy', beats: good.length };
+  tpl = avgOf(good);
+  const fit = mean(good.map(b => corr(b, tpl)));
+  // 8배로 촘촘하게 (부드러운 곡선으로 사이를 채움)
+  const U = 8, fu = fs * U, n = tpl.length;
+  const y = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = tpl[Math.max(0, i - 1)], p1 = tpl[i], p2 = tpl[i + 1], p3 = tpl[Math.min(n - 1, i + 2)];
+    for (let k = 0; k < U; k++) { const t = k / U; y.push(0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t)); }
+  }
+  // 살짝 부드럽게 (잡음이 미분에서 커지지 않게)
+  const sm = (a, w) => a.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - w); j <= Math.min(a.length - 1, i + w); j++) { s += a[j]; c++; } return s / c; });
+  const ys = sm(y, 6);
+  const d1 = sm(ys.map((v, i) => (i ? v - ys[i - 1] : 0) * fu), 6);
+  const d2 = sm(d1.map((v, i) => (i ? v - d1[i - 1] : 0) * fu), 6);
+  const P = pre * U;                                   // 첫 물결 꼭대기
+  // 발: 꼭대기 앞 0.3박동 안에서 가장 낮은 곳
+  let foot = Math.max(0, P - Math.round(0.3 * m * U)); for (let i = foot + 1; i < P; i++) if (ys[i] < ys[foot]) foot = i;
+  // 볼 범위: 꼭대기 뒤 60ms부터, 파형이 바닥(15%) 가까이 내려올 때까지
+  let end = P + 1; while (end < ys.length - 2 && ys[end] > 0.15) end++;
+  const st = P + Math.round(0.06 * fu);
+  const d1max = Math.max(...d1.slice(foot, P + 1)) || 1;
+  let cls = 4, dia = null;
+  // 1형: 내려오다 골(notch)이 생기고 다시 올라오는 두 번째 봉우리
+  for (let i = st; i < end - 2; i++) {
+    if (d1[i - 1] < 0 && d1[i] >= 0) {
+      let j = i; while (j < ys.length - 2 && d1[j] >= 0) j++;
+      if (ys[j] - ys[i] > 0.015 && ys[j] > 0.15) { cls = 1; dia = j; }
+      break;
+    }
+  }
+  if (!dia) {
+    // 2·3형: 내려오는 기울기가 처음으로 눈에 띄게 느려지는 곳 (기울기의 첫 국소 최대)
+    let lo = null;
+    for (let i = st; i < end - 1; i++) {
+      if (lo == null || d1[i] < d1[lo]) lo = i;
+      if (d1[i] > d1[i - 1] && d1[i] >= d1[i + 1] && d1[i] < 0 && (d1[i] - d1[lo]) / d1max > 0.04) {
+        const r = d1[i] / d1max;
+        if (r > -0.06) { cls = 2; dia = i; } else if (r > -0.45) { cls = 3; dia = i; }
+        break;
+      }
+    }
+  }
+  const r2 = v => Math.round(v * 100) / 100;
+  return {
+    beats: good.length, fit: r2(fit), cls,
+    dt: dia ? Math.round(((dia - P) / fu) * 1000) : null,
+    ri: dia ? Math.round(ys[dia] * 100) : null,
+    rise: (() => { let im = foot; for (let i = foot; i <= P; i++) if (d1[i] > d1[im]) im = i; const ft = im - ((ys[im] - ys[foot]) / (d1[im] || 1)) * fu; return Math.round(((P - Math.max(foot, ft)) / fu) * 1000); })(), // 접선으로 찾은 발부터
+    tpl: tpl.map(v => Math.round(v * 1000) / 1000), pre,
+  };
 }
