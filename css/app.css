@@ -191,7 +191,7 @@ html, body, main, .tiles { overflow-anchor: none; }
 
 /* ── 안내 그림과 단계 ── */
 .howto { margin-bottom: 20px; overflow: hidden; }
-.howto svg { display: block; width: 100%; height: auto; max-height: 220px; }
+.howto svg, .howto img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: contain; }
 .pulse-glow { animation: glow 1s ease-in-out infinite; transform-origin: 150px 66px; transform-box: view-box; }
 @keyframes glow { 0%, 100% { opacity: .45; transform: scale(.85); } 25% { opacity: 1; transform: scale(1.08); } }
 .steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 24px; }
@@ -649,12 +649,11 @@ body.camopen { overflow: hidden; }
 .foodpic img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
 .feetbox { display: grid; place-items: center; }
 .feetsvg { width: 100%; max-width: 360px; height: auto; }
-.feetsvg .sole { fill: rgba(255,138,112,.12); stroke: rgba(255,138,112,.55); stroke-width: 2; }
-.feetsvg .toe { fill: rgba(255,138,112,.18); stroke: rgba(255,138,112,.55); stroke-width: 2; }
 .feetsvg .ft-l { fill: var(--mute); font-size: 14px; font-weight: 700; }
 .fspot { cursor: pointer; }
 .fspot .hit { fill: transparent; }
-.fspot .fdot { fill: #fff; stroke: var(--acc); stroke-width: 3; }
+.fspot .fdot { fill: rgba(255,255,255,.18); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+.fspot .ring2 { fill: none; stroke: var(--acc); stroke-width: 2; stroke-dasharray: 3 4; }
 .fspot.yes .fdot { fill: var(--ok); stroke: #0b0c0e; }
 .fspot.no .fdot { fill: var(--sos); stroke: #0b0c0e; }
 .fspot .fmark { fill: #0b0c0e; font-size: 16px; font-weight: 900; pointer-events: none; }

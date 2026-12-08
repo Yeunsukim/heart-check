@@ -1,13 +1,13 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208c';
-import { PulseMeter } from './pulse.js?v=20261208c';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208c';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208c';
-import { enableReorder } from './reorder.js?v=20261208c';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208c';
-import { drawPushCard, syncPush } from './push.js?v=20261208c';
-import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208c';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208c';
+import { judgePulse, limitsFor } from './signal.js?v=20261208d';
+import { PulseMeter } from './pulse.js?v=20261208d';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208d';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208d';
+import { enableReorder } from './reorder.js?v=20261208d';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208d';
+import { drawPushCard, syncPush } from './push.js?v=20261208d';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208d';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208d';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

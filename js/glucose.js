@@ -2,10 +2,10 @@
 // 하루 시계 그래프, 당뇨 위험 점검, 발 감각 점검(입스위치 터치 검사)
 // 판정 기준: 대한당뇨병학회 진료지침 (공복 100/126, 식후 2시간 140/200, 저혈당 70/54)
 // 핸드폰 카메라로 혈당을 재는 방법은 아직 정확하지 않아서 넣지 않았다. 혈당계 값을 기록·분석한다.
-import { getGlu, saveGlu, getKey, setKey, getProfile, saveProfile, dayKey } from './store.js?v=20261208c';
-import { useSheet, oneOf, toInput } from './bp.js?v=20261208c';
-import { openPhotoReader } from './bpread.js?v=20261208c';
-import { canListen, listen, parseOne } from './voice.js?v=20261208c';
+import { getGlu, saveGlu, getKey, setKey, getProfile, saveProfile, dayKey } from './store.js?v=20261208d';
+import { useSheet, oneOf, toInput } from './bp.js?v=20261208d';
+import { openPhotoReader } from './bpread.js?v=20261208d';
+import { canListen, listen, parseOne } from './voice.js?v=20261208d';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -606,20 +606,14 @@ function openRiskSheet(onDone) {
 
 // ── 발 감각 점검 (입스위치 터치 검사) ──
 // 보호자가 엄지·가운데·새끼발가락 끝 위를 집게손가락으로 1~2초 살짝 대고, 느꼈는지 묻는다. 양발 6곳.
-const SPOTS = [['L1', 118, 76], ['L3', 82, 76], ['L5', 56, 98], ['R1', 222, 76], ['R3', 258, 76], ['R5', 284, 98]];
+const SPOTS = [['L1', 129, 50], ['L3', 84, 58], ['L5', 47.5, 86], ['R1', 211, 50], ['R3', 256, 58], ['R5', 292.5, 86]];
+// 발 그림은 img/feet.svg (실사에 가까운 발등 그림). 그 위에 누르는 동그라미만 얹는다.
 function footSvg(st) {
-  const foot = (cx, flip) => {
-    const s = flip ? -1 : 1;
-    const toes = [[22, 0, 15], [2, -4, 11], [-14, 0, 10], [-28, 8, 9], [-40, 22, 8]];
-    return `<g transform="translate(${cx} 0) scale(${s} 1)">
-      <path d="M-46 110 C-60 160 -52 230 -22 262 C-2 282 26 278 38 252 C52 220 46 160 40 110 C36 84 -36 80 -46 110 Z" class="sole"/>
-      ${toes.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y + 78}" rx="${r}" ry="${r * 1.25}" class="toe"/>`).join('')}</g>`;
-  };
   return `<svg viewBox="0 0 340 290" class="feetsvg" role="group" aria-label="발 그림. 동그라미를 누르면 느꼈는지 표시돼요">
-    ${foot(96, false)}${foot(244, true)}
+    <image href="img/feet.svg?v=20261208d" x="0" y="0" width="340" height="290"/>
     <text x="80" y="285" text-anchor="middle" class="ft-l">왼발</text><text x="260" y="285" text-anchor="middle" class="ft-l">오른발</text>
     ${SPOTS.map(([id, x, y]) => { const v = st[id]; return `<g class="fspot ${v || ''}" data-spot="${id}" role="button" tabindex="0" aria-label="${id[0] === 'L' ? '왼발' : '오른발'} ${id[1]}번째 발가락: ${v === 'yes' ? '느꼈어요' : v === 'no' ? '못 느꼈어요' : '아직'}">
-      <circle cx="${x}" cy="${y}" r="22" class="hit"/><circle cx="${x}" cy="${y}" r="13" class="fdot"/>
+      <circle cx="${x}" cy="${y}" r="24" class="hit"/>${v ? '' : `<circle cx="${x}" cy="${y}" r="19" class="ring2"/>`}<circle cx="${x}" cy="${y}" r="13" class="fdot"/>
       <text x="${x}" y="${y + 5}" text-anchor="middle" class="fmark">${v === 'yes' ? '✓' : v === 'no' ? '✕' : ''}</text></g>`; }).join('')}
   </svg>`;
 }
