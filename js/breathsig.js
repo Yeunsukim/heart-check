@@ -198,3 +198,61 @@ export function fakeRaw(kind = 'normal', secs = 75, calibAt = 6) {
   }
   return out;
 }
+
+// ── 세게 불기·기침: 마이크 소리 크기로 바람의 모양을 본다 ──
+// s: [{ t(초), db }] 0.02초마다, floor: 조용할 때 소리 크기(dB)
+// 바람 소리의 크기(진폭)는 바람 세기와 함께 커진다고 보고, 시간에 따른 모양(언제 많이 나왔나)만 쓴다.
+// 리터 같은 절대값은 만들지 않는다 (핸드폰 마이크마다 달라서).
+export function blowAnalyze(s, floor) {
+  const on = floor + 15, off = floor + 8;
+  let i0 = -1;
+  for (let i = 0; i + 2 < s.length; i++) if (s[i].db > on && s[i + 1].db > on && s[i + 2].db > on) { i0 = i; break; }
+  if (i0 < 0) return { bad: 'silent' };
+  // 끝: 0.4초 넘게 조용해진 곳
+  let i1 = s.length - 1, qs = -1;
+  for (let i = i0; i < s.length; i++) {
+    if (s[i].db < off) { if (qs < 0) qs = i; if (s[i].t - s[qs].t >= 0.4) { i1 = Math.max(i0, qs - 1); break; } } else qs = -1;
+  }
+  const fp = 10 ** (floor / 10);
+  const q = s.slice(i0, i1 + 1).map(x => Math.sqrt(Math.max(0, 10 ** (x.db / 10) - fp)));
+  const t = s.slice(i0, i1 + 1).map(x => x.t - s[i0].t);
+  const peak = Math.max(...q), ip = q.indexOf(peak);
+  const total = q.reduce((a, b) => a + b, 0) || 1;
+  const first = q.filter((_, i) => t[i] <= 1).reduce((a, b) => a + b, 0);
+  const dur = t[t.length - 1] || 0;
+  // 중간에 끊김(기침·숨 멈춤): 꼭대기의 8% 밑으로 0.15초 넘게 떨어졌다가 다시 커짐
+  let broken = false, ls = -1;
+  for (let i = ip; i < q.length; i++) { if (q[i] < peak * 0.08) { if (ls < 0) ls = i; } else { if (ls >= 0 && t[i] - t[ls] > 0.15 && q[i] > peak * 0.3) broken = true; ls = -1; } }
+  // 0.04초 간격으로 다시 맞춘 곡선 (측정 간격이 들쭉날쭉해도 시간이 맞게)
+  const curve = [];
+  for (let k = 0, j = 0; k * 0.04 <= dur + 1e-9; k++) { while (j + 1 < t.length && t[j + 1] <= k * 0.04) j++; curve.push(+(q[j] / peak).toFixed(3)); }
+  const peakDb = Math.max(...s.slice(i0, i1 + 1).map(x => x.db));
+  return {
+    dur: Math.round(dur * 10) / 10,               // 다 내쉬는 데 걸린 시간 (초)
+    r1: Math.round((first / total) * 100),         // 처음 1초에 내쉰 비율 (%)
+    rise: Math.round(t[ip] * 1000),                // 시작부터 가장 셀 때까지 (ms)
+    power: Math.round((peakDb - floor) * 10) / 10, // 세기 (조용할 때보다 몇 dB 큰가)
+    broken,
+    curve, // 0.04초 간격, 0~1
+  };
+}
+// 가짜 소리 (시험용): 세게 불기 — kind: normal | obstruct(좁아진 기관지: 천천히 오래) | weak | cough
+export function fakeBlow(kind = 'normal') {
+  const out = [], floor = -66;
+  for (let i = 0; i < 600; i++) {
+    const t = i * 0.02;
+    let a = 0;
+    const tt = t - 2;
+    if (tt > 0) {
+      if (kind === 'cough') a = tt < 0.45 ? Math.exp(-((tt - 0.06) ** 2) / 0.002) * 0.9 + Math.exp(-tt / 0.12) * 0.3 * (tt > 0.06) : 0;
+      else {
+        const k = kind === 'obstruct' ? 0.55 : 1.6, top = kind === 'weak' ? 0.25 : 1;
+        a = tt < 0.08 ? top * tt / 0.08 : top * Math.exp(-(tt - 0.08) * k);
+        if (a < 0.03) a = 0;
+      }
+    }
+    const db = a > 0 ? floor + 20 * Math.log10(1 + a * 600) : floor + (Math.sin(i) * 1.5);
+    out.push({ t, db });
+  }
+  return { s: out, floor };
+}

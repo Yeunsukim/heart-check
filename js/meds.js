@@ -1,5 +1,5 @@
 // 일정: 오늘 먹을 약, 먹었어요 기록, 약 등록·고치기
-import { getMeds, saveMeds, getMedLog, setTaken, dayKey } from './store.js?v=20261208i';
+import { getMeds, saveMeds, getMedLog, setTaken, dayKey } from './store.js?v=20261208j';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];

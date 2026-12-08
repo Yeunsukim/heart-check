@@ -1,9 +1,9 @@
 // 호흡: 호흡수 재기(배 위 핸드폰의 움직임), 한 숨에 길게 소리 내기(마이크, 최대 발성 시간),
 // 숨 고르기 연습(1분에 6번, 따라 쉬었는지 점수), 숨찬 정도 점검(mMRC)
 // 측정 중에는 화면을 못 보니 핸드폰이 말로 안내한다.
-import { getKey, setKey, getProfile } from './store.js?v=20261208i';
-import { useSheet, oneOf } from './bp.js?v=20261208i';
-import { analyze, judgeBreath, fakeRaw, resample, band, FS } from './breathsig.js?v=20261208i';
+import { getKey, setKey, getProfile } from './store.js?v=20261208j';
+import { useSheet, oneOf } from './bp.js?v=20261208j';
+import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208j';
 
 const KB = 'hc.breath';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -121,7 +121,7 @@ export function startBreath(mode, opts = {}) {
 }
 export function stopBreath() {
   clearInterval(loop); loop = null; cancelAnimationFrame(raf);
-  motionStop(); micStop(); hush(); keepAwake(false);
+  motionStop(); micStop(); camStop(); hush(); keepAwake(false);
   if (run && run.phase !== 'result') run = null;
 }
 export const breathRunning = () => !!run;
@@ -134,6 +134,7 @@ export function drawBreathRun(box) {
   if (run.mode === 'rate') return rateRun(box);
   if (run.mode === 'mpt') return mptRun(box);
   if (run.mode === 'practice') return practiceRun(box);
+  if (run.mode === 'blow') return blowRun(box);
 }
 
 const POS_TEXT = {
@@ -150,7 +151,7 @@ function rateRun(box) {
     </div>
     <div class="wave brwave"><canvas id="brWave"></canvas></div>
     <div class="card glass brplace" id="brPlace">
-      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208i" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
+      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208j" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
       <h3>${P.t}</h3><ol class="steps" style="margin:0">${P.s.map(x => `<li>${x}</li>`).join('')}</ol>
       <p class="hint" style="margin:10px 0 0">핸드폰을 가만히 놓으면 <b>저절로 시작</b>하고, 핸드폰이 <b>말로 안내</b>해요. 화면은 보지 않아도 돼요.</p>
     </div>
@@ -349,7 +350,7 @@ function rateResultHtml(rec) {
 }
 function drawRunResult(box) {
   const rec = run.rec;
-  let h = rec.kind === 'rate' ? rateResultHtml(rec) : rec.kind === 'mpt' ? mptResultHtml(rec) : practiceResultHtml(rec);
+  let h = rec.kind === 'rate' ? rateResultHtml(rec) : rec.kind === 'mpt' ? mptResultHtml(rec) : rec.kind === 'blow' || rec.kind === 'cough' ? blowResultHtml(rec) : practiceResultHtml(rec);
   h += `<div class="row2"><button class="btn big primary" data-br="again"><i class="material-icons">replay</i>다시 하기</button>
     <a class="btn big" href="#breath"><i class="material-icons">air</i>호흡 화면으로</a></div>`;
   box.innerHTML = h;
@@ -604,6 +605,8 @@ const SPECIAL = [
   ['mpt', 'record_voice_over', '한 숨에 길게 소리 내기', '마이크로 재는 폐·목소리 힘'],
   ['practice', 'self_improvement', '숨 고르기 연습', '1분에 6번, 따라 쉬면 점수'],
   ['mmrc', 'directions_walk', '숨찬 정도 점검', '병원에서 쓰는 질문 하나'],
+  ['blow', 'air', '세게 불기 검사', '입 크기 맞추고 "후—", 기관지 점검'],
+  ['cough', 'sick', '기침 세기', '사레를 뱉어 내는 힘'],
   ['sit', 'event_seat', '앉아서 재기', '눕기 힘들 때 가슴에 대고'],
 ];
 export function drawBreath(box) {
@@ -622,7 +625,8 @@ export function drawBreath(box) {
   }
   h += `<button class="btn big primary" data-br="start" data-pos="lie"><i class="material-icons">air</i>호흡수 재기 (누워서 1분)</button>`;
   const mpt = list.filter(r => r.kind === 'mpt').pop(), pr = list.filter(r => r.kind === 'practice').pop(), mm = list.filter(r => r.kind === 'mmrc').pop();
-  const sub = { mpt: mpt ? `지난번 ${mpt.sec.toFixed(1)}초` : null, practice: pr ? `지난번 ${pr.min}분${pr.score != null ? ` · ${pr.score}점` : ''}` : null, mmrc: mm ? `지난번 ${mm.v}단계` : null };
+  const bw = list.filter(r => r.kind === 'blow').pop(), cg = list.filter(r => r.kind === 'cough').pop();
+  const sub = { blow: bw ? `지난번 ${bw.dur}초 · 1초에 ${bw.r1}%` : null, cough: cg ? `지난번 ${Math.round(cg.power)}점` : null, mpt: mpt ? `지난번 ${mpt.sec.toFixed(1)}초` : null, practice: pr ? `지난번 ${pr.min}분${pr.score != null ? ` · ${pr.score}점` : ''}` : null, mmrc: mm ? `지난번 ${mm.v}단계` : null };
   h += `<h2 class="sub">특별 점검</h2><div class="sptiles">${SPECIAL.map(([k, ic, t, d]) => `
     <button class="sptile" data-br="${k}"><span class="ic"><i class="material-icons">${ic}</i></span><b>${t}</b><small>${sub[k] || d}</small></button>`).join('')}</div>`;
   // 변화 그래프
@@ -632,8 +636,9 @@ export function drawBreath(box) {
   if (recent.length) {
     h += `<h2 class="sub">지난 기록</h2><div class="bplist">${recent.map(r => {
       const txt = r.kind === 'rate' ? (r.bad ? ['호흡수', '다시 재기 필요'] : [`호흡수 ${Math.round(r.rate)}회/분`, `${r.pos === 'sit' ? '앉아서' : '누워서'}${r.pauses?.length ? ' · 멈춤 ' + r.pauses.length + '번' : ''}`])
+        : r.kind === 'blow' ? [`세게 불기 ${r.dur}초`, `처음 1초에 ${r.r1}% · 세기 ${Math.round(r.power)}점`] : r.kind === 'cough' ? [`기침 세기 ${Math.round(r.power)}점`, r.prevBest ? `내 최고 ${Math.round(r.prevBest)}점` : '첫 기록']
         : r.kind === 'mpt' ? [`소리 내기 ${r.sec.toFixed(1)}초`, '한 숨에 길게'] : r.kind === 'mmrc' ? [`숨찬 정도 ${r.v}단계`, MMRC[r.v][1]] : [`숨 고르기 ${r.min}분`, r.score != null ? `${r.score}점` : '점수 없음'];
-      const lv = r.kind === 'rate' ? (r.bad ? 1 : r.lv) : r.kind === 'mpt' ? (r.sec >= 15 ? 0 : r.sec >= 10 ? 1 : 2) : r.kind === 'mmrc' ? (r.v >= 2 ? 2 : 0) : 0;
+      const lv = r.kind === 'blow' ? (r.dur > 6 || r.r1 < 70 ? 1 : 0) : r.kind === 'cough' ? 0 : r.kind === 'rate' ? (r.bad ? 1 : r.lv) : r.kind === 'mpt' ? (r.sec >= 15 ? 0 : r.sec >= 10 ? 1 : 2) : r.kind === 'mmrc' ? (r.v >= 2 ? 2 : 0) : 0;
       return `<div class="bprow"><span class="dot d${lv}"></span><span class="mt"><b>${txt[0]}</b><small>${when(r.time)} · ${esc(txt[1])}</small></span></div>`;
     }).join('')}</div>`;
   }
@@ -674,6 +679,10 @@ export async function breathClick(e, box) {
     return startBreath('rate', { pos: k === 'sit' ? 'sit' : 'lie' });
   }
   if (k === 'mpt') return startBreath('mpt');
+  if (k === 'blow' || k === 'cough') return startBreath('blow', { kind: k });
+  if (k === 'bwcam') return blowCam(box);
+  if (k === 'bwgo') return blowGo(box);
+  if (k === 'bwdone') return saveBlow(box);
   if (k === 'practice') { const m = await askMotion(); return startBreath('practice', { motion: m }); }
   if (k === 'mmrc') return openMmrcSheet(() => drawBreath(box));
   if (k === 'stop') { stopBreath(); location.hash = 'breath'; return; }
@@ -682,7 +691,8 @@ export async function breathClick(e, box) {
   if (k === 'mpdone') return saveMpt(box);
   if (k === 'pmin') { run.min = Number(b.dataset.min); run.phase = 'go'; unlockSound(); return practiceRun(box); }
   if (k === 'again') {
-    const mode = run.rec.kind === 'rate' ? 'rate' : run.rec.kind === 'mpt' ? 'mpt' : 'practice';
+    const mode = run.rec.kind === 'rate' ? 'rate' : run.rec.kind === 'mpt' ? 'mpt' : run.rec.kind === 'blow' || run.rec.kind === 'cough' ? 'blow' : 'practice';
+    if (mode === 'blow') { run = { mode, kind: run.rec.kind, phase: 'ready', raw: [], tries: [] }; unlockSound(); return drawBreathRun(box); }
     if (mode === 'rate') { const m = await askMotion(); if (m !== 'granted') return motionHelp(m); }
     run = { mode, pos: run.rec.pos, motion: run.motion, phase: mode === 'practice' ? 'ready' : 'ready', raw: [] };
     if (mode === 'mpt') run.tries = [];
@@ -697,4 +707,188 @@ function motionHelp(m) {
       <p class="hint">아이폰: 하트로그를 완전히 껐다가 다시 열고, "호흡수 재기"를 누를 때 나오는 창에서 <b>허용</b>을 눌러 주세요.</p>`,
     onSave: ({ close }) => close(),
   });
+}
+
+// ── 세게 불기 검사 · 기침 세기 ──
+// 매번 같은 조건: 입은 손가락 2개가 세로로 들어갈 만큼, 핸드폰은 얼굴 앞에 세워 한 뼘(약 20cm).
+// 앞 카메라로 내 얼굴을 비추고 얼굴 테두리·입 크기 표시를 겹쳐 보여 줘서 거울 보듯 맞춘다.
+const BLOW = {
+  blow: { title: '세게 불기 검사', go: '숨을 끝까지 크게 들이쉬고… 입을 벌린 채 "후—" 하고 세게, 끝까지 불어요!', say: '숨을 끝까지 크게 들이쉬고, 세게 끝까지 불어요.' },
+  cough: { title: '기침 세기', go: '숨을 크게 들이쉬고… "콜록" 하고 한 번 세게 기침해요!', say: '숨을 크게 들이쉬고, 한 번 세게 기침하세요.' },
+};
+let cam = null;
+function camStop() { try { cam?.getTracks().forEach(t => t.stop()); } catch {} cam = null; }
+async function avStart(video) {
+  if (TEST) {
+    const f = fakeBlow(run.kind === 'cough' ? 'cough' : ['obstruct', 'weak'].includes(TEST) ? TEST : 'normal');
+    const start = clock();
+    mic = { level: () => { const e = clock() - start; const i = Math.min(f.s.length - 1, Math.floor(e / 0.02)); return f.s[i].db; } };
+    return 'test';
+  }
+  unlockSound();
+  let stream, withCam = true;
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }); }
+  catch { withCam = false; stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+  cam = stream;
+  if (withCam && video) { video.srcObject = stream; video.play?.().catch(() => {}); }
+  const src = actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = actx.createAnalyser();
+  an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize);
+  mic = { stream, src, level: () => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; return 10 * Math.log10(s / buf.length + 1e-10); } };
+  return withCam ? 'cam' : 'mic';
+}
+// 얼굴·입 맞춤 테두리 (카메라 위에 겹침)
+const GUIDE = `<svg viewBox="0 0 300 400" class="bguide" aria-hidden="true">
+  <ellipse cx="150" cy="185" rx="96" ry="132" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 8" opacity=".85"/>
+  <ellipse cx="150" cy="268" rx="29" ry="23" fill="rgba(255,79,54,.12)" stroke="#FF4F36" stroke-width="3"/>
+  <text x="150" y="44" text-anchor="middle" class="bgt">얼굴을 점선에 꽉 차게</text>
+  <text x="150" y="312" text-anchor="middle" class="bgt">입을 빨간 원만큼</text></svg>`;
+
+function blowRun(box) {
+  const B = BLOW[run.kind];
+  run.tries ||= [];
+  const isBlow = run.kind === 'blow';
+  box.innerHTML = `
+    <h1 style="margin-bottom:8px">${B.title}</h1>
+    <p class="status" id="bwStatus">${run.tries.length ? `${run.tries.length}번 했어요. 숨을 고르고 다시 해요` : '먼저 자세를 맞춰요'}</p>
+    <div class="bcam" id="bwCam" ${run.av ? '' : 'hidden'}><video id="bwVid" playsinline muted autoplay></video>${GUIDE}
+      <div class="bclive"><b id="bwSec">0.0</b><small>초</small></div></div>
+    <div class="mpbar"><i id="mpLv"></i></div>
+    <div class="card glass" id="bwHow" ${run.av ? 'hidden' : ''}>
+      <img src="img/blow.svg?v=20261208j" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
+      <ol class="steps" style="margin:0">
+        <li><b>앉아서</b> 허리를 펴요. 매번 같은 자세로 해요.</li>
+        <li>입은 <b>손가락 2개가 세로로 들어갈 만큼</b> 벌려요. 오므리지 않아요.</li>
+        <li>핸드폰은 화면이 나를 보게 <b>얼굴 앞에 세워 들고</b>, 입에서 <b>한 뼘(약 20cm)</b> 떨어뜨려요.</li>
+        ${isBlow ? '<li>숨을 끝까지 들이쉬고, <b>"후—" 하고 한 번에 세게, 더 안 나올 때까지</b> 불어요.</li>' : '<li>숨을 크게 들이쉬고 <b>"콜록" 하고 한 번 세게</b> 기침해요.</li>'}
+      </ol>
+      <p class="hint" style="margin:10px 0 0;display:block;font-size:15px;line-height:1.5">카메라를 켜면 내 얼굴 위에 테두리가 나와서 <b>거울 보듯</b> 거리와 입 크기를 맞출 수 있어요. 3번 해서 가장 센 것을 기록해요. 어지러우면 바로 멈추세요.</p>
+    </div>
+    <div id="bwTry"></div>
+    <p class="note" id="bwNote">${run.tries.length ? `지금까지: ${run.tries.map(x => `${Math.round(x.power)}점${isBlow ? `·${x.dur}초` : ''}`).join(', ')}` : ''}</p>
+    ${run.av ? `<button class="btn big primary" data-br="bwgo" id="bwGo"><i class="material-icons">${isBlow ? 'air' : 'record_voice_over'}</i>${run.tries.length ? `${run.tries.length + 1}번째 하기` : '준비됐어요, 시작'}</button>`
+      : '<button class="btn big primary" data-br="bwcam"><i class="material-icons">photo_camera_front</i>카메라 켜고 자세 맞추기</button>'}
+    ${run.tries.length ? '<button class="btn big" data-br="bwdone"><i class="material-icons">check</i>이걸로 기록하기</button>' : ''}
+    <button class="btn big ghost" data-br="stop"><i class="material-icons">stop_circle</i>그만하기</button>`;
+  if (run.av && cam && !TEST) { const v = $('#bwVid', box); v.srcObject = cam; v.play?.().catch(() => {}); }
+  if (run.av === 'mic') $('#bwCam', box).classList.add('nocam');
+  keepAwake(true);
+}
+async function blowCam(box) {
+  t0 = performance.now();
+  try { run.av = await avStart(null); } catch {
+    $('#bwNote', box).textContent = '마이크를 쓸 수 없어요. 마이크 사용을 허용해 주세요.'; return;
+  }
+  blowRun(box);
+  if (run.av === 'mic') $('#bwNote', box).textContent = '카메라를 쓸 수 없어서 그림을 보고 맞춰 주세요.';
+  speak('얼굴을 점선에 꽉 차게 맞추고, 입을 빨간 원만큼 벌려 보세요. 준비되면 시작을 눌러요.');
+}
+function blowGo(box) {
+  const B = BLOW[run.kind];
+  $('#bwGo', box).disabled = true;
+  if (TEST) { t0 = performance.now(); avStart(null); }
+  setText(box, '#bwStatus', '조용히… 주변 소리를 재요');
+  const st = { phase: 'quiet', q: [], rec: [] };
+  const q0 = clock();
+  clearInterval(loop);
+  loop = setInterval(() => {
+    const now = clock(), lv = mic.level();
+    const bar = $('#mpLv', box); if (bar) bar.style.width = `${Math.max(2, Math.min(100, (lv + 70) * 1.6))}%`;
+    if (st.phase === 'quiet') {
+      st.q.push(lv);
+      if (now - q0 > 1.5) {
+        const s = [...st.q].sort((a, b) => a - b); st.floor = s[Math.floor(s.length / 2)];
+        st.phase = 'wait'; st.waitAt = now;
+        tone(440, 660, 0.3); buzz(40);
+        setText(box, '#bwStatus', B.go);
+      }
+      return;
+    }
+    st.rec.push({ t: now, db: lv });
+    if (st.phase === 'wait') {
+      if (lv > st.floor + 15) { st.phase = 'blow'; st.startAt = now; st.lastLoud = now; }
+      else if (now - st.waitAt > 12) return endBlow(box, null);
+      st.rec = st.rec.filter(x => x.t > now - 0.5); // 시작 전 0.5초만 남김
+      return;
+    }
+    if (lv > st.floor + 8) st.lastLoud = now;
+    $('#bwSec', box).textContent = (now - st.startAt).toFixed(1);
+    if (now - st.lastLoud > (run.kind === 'cough' ? 0.5 : 0.6) || now - st.startAt > 20) endBlow(box, st);
+  }, 20);
+}
+function endBlow(box, st) {
+  clearInterval(loop); loop = null;
+  if (!st) { $('#bwNote', box).textContent = '소리가 들리지 않았어요. 핸드폰을 한 뼘 거리로 들고 다시 해 주세요.'; $('#bwGo', box).disabled = false; return; }
+  const r = blowAnalyze(st.rec.map(x => ({ t: x.t, db: x.db })), st.floor);
+  if (r.bad) { $('#bwNote', box).textContent = '소리가 너무 작았어요. 다시 해 주세요.'; $('#bwGo', box).disabled = false; return; }
+  chime(); buzz(50);
+  // 잘 된 불기인지 (폐활량 검사의 "받아들일 만한 검사" 조건을 본뜸)
+  const warn = run.kind === 'blow'
+    ? (r.dur < 1.5 ? '끝까지 불지 않은 것 같아요. 더 안 나올 때까지 불어 주세요.' : r.rise > 400 ? '처음부터 세게 불어 주세요. 천천히 시작하면 낮게 나와요.' : r.broken ? '중간에 끊겼어요(기침이나 숨 멈춤). 한 번에 쭉 불어 주세요.' : '')
+    : (r.dur > 1.2 ? '기침을 한 번만 짧고 세게 해 주세요.' : '');
+  run.tries.push({ ...r, warn });
+  if (run.tries.length >= 3) return saveBlow(box);
+  speak(warn || '좋아요. 숨을 고르고 한 번 더 해 보세요.');
+  blowRun(box);
+  $('#bwTry', box).innerHTML = `<div class="card ${warn ? 'finding l1' : ''}" style="margin:0 0 12px">${warn ? `<h3>${warn}</h3>` : ''}${curveSvg(r, run.kind)}
+    <p class="fine" style="margin:6px 0 0">${run.kind === 'blow' ? `${r.dur}초 · 처음 1초에 ${r.r1}% · 세기 ${Math.round(r.power)}점` : `세기 ${Math.round(r.power)}점`}</p></div>`;
+}
+function curveSvg(r, kind) {
+  const c = r.curve || [], W = 340, H = 140, span = Math.max(kind === 'blow' ? 7 : 1.5, c.length * 0.04);
+  const x = t => 8 + (t / span) * (W - 16), y = v => H - 18 - Math.sqrt(v) * (H - 30);
+  const pts = c.map((v, i) => `${x(i * 0.04).toFixed(1)},${y(v).toFixed(1)}`);
+  const lines = kind === 'blow' ? [[1, '1초'], [6, '6초']].filter(([t]) => t <= span).map(([t, l]) => `<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H - 18}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="4 5"/><text x="${x(t)}" y="${H - 4}" text-anchor="middle" class="brax">${l}</text>`).join('') : '';
+  return `<svg viewBox="0 0 ${W} ${H}" class="brsvg" role="img" aria-label="바람 세기 모양">${lines}
+    <polygon points="${x(0)},${y(0)} ${pts.join(' ')} ${x((c.length - 1) * 0.04)},${y(0)}" fill="rgba(255,79,54,.18)"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#FF5A3E" stroke-width="3" stroke-linejoin="round"/></svg>`;
+}
+function saveBlow(box) {
+  clearInterval(loop); loop = null; micStop(); camStop();
+  const tries = run.tries.filter(t => !t.warn).length ? run.tries.filter(t => !t.warn) : run.tries;
+  const best = [...tries].sort((a, b) => b.power - a.power)[0];
+  const prevBest = Math.max(0, ...getList().filter(r => r.kind === run.kind && !r.test).map(r => r.power || 0)) || null;
+  const pw = run.tries.map(t => t.power).sort((a, b) => b - a);
+  const rec = addRec({ kind: run.kind, power: best.power, dur: best.dur, r1: best.r1, rise: best.rise, curve: best.curve,
+    good: !best.warn, steady: pw.length >= 2 ? pw[0] - pw[1] <= 3 : null, prevBest, tries: run.tries.map(t => ({ power: t.power, dur: t.dur, r1: t.r1 })), test: TEST || undefined });
+  speak(run.kind === 'blow' ? `다 됐어요. ${best.dur.toFixed(0)}초 동안 불었어요.` : '다 됐어요.');
+  keepAwake(false);
+  run.phase = 'result'; run.rec = rec;
+  drawRunResult(box);
+}
+// 내 최고 기록과 비교한 구역 (천식 환자가 쓰는 "최대호기유량 구역"과 같은 방식)
+function zone(power, best) {
+  if (!best) return null;
+  // dB는 로그라서 세기 비율로 바꿔서 비교한다
+  const pct = Math.round(10 ** ((power - best) / 20) * 100);
+  return { pct, lv: pct >= 80 ? 0 : pct >= 50 ? 1 : 2, name: pct >= 80 ? '초록 (평소만큼)' : pct >= 50 ? '노랑 (조금 약해짐)' : '빨강 (많이 약해짐)' };
+}
+function blowResultHtml(rec) {
+  const z = zone(rec.power, rec.prevBest);
+  const row = (n, v, std, ok) => `<div class="crit ${ok == null ? '' : ok ? 'ok' : 'no'}"><span class="cn">${n}</span><b>${v}</b><span class="cs">${std}</span><i class="material-icons">${ok == null ? 'remove' : ok ? 'check_circle' : 'error'}</i></div>`;
+  if (rec.kind === 'cough') {
+    const lv = z ? z.lv : 0;
+    let h = `<div class="verdict v${lv}"><i class="material-icons">${lv ? 'info' : 'check_circle'}</i><h1>${!z ? '오늘 기침 세기를 기록했어요' : lv === 0 ? '평소만큼 세게 기침했어요' : lv === 1 ? '기침이 조금 약해졌어요' : '기침이 많이 약해졌어요'}</h1><p>내 가장 센 기록과 비교해요.</p></div>
+      <div class="card"><div class="label">기침 세기</div><div class="bignum"><b>${Math.round(rec.power)}</b><span>점</span></div>${curveSvg(rec, 'cough')}
+      <div class="crits">${row('내 최고 기록', rec.prevBest ? `${Math.round(rec.prevBest)}점` : '–', '이것의 80% 이상', z ? z.lv === 0 : null)}${row('오늘', z ? `${z.pct}%` : '첫 기록', z ? z.name : '오늘이 기준이 돼요', z ? z.lv === 0 : null)}</div></div>
+      <div class="card finding ${lv >= 2 ? 'l2' : 'l0'}"><h3>기침 힘이 왜 중요할까요?</h3><p>기침은 목에 들어간 음식이나 침을 밖으로 내보내는 힘이에요. 뇌졸중 뒤 기침이 약해지면 사레가 들려도 잘 뱉지 못해서 <b>흡인성 폐렴</b>이 생기기 쉬워요.</p>
+      <p class="act">${lv >= 2 ? '평소보다 많이 약해졌어요. 사레가 자주 들리거나 열이 나면 진료를 받으세요.' : '숨을 크게 들이쉬고 세게 기침하는 연습을 하루 몇 번 하면 도움이 돼요.'}</p></div>`;
+    return h + `<p class="fine">점수는 이 핸드폰, 이 자세에서만 비교할 수 있는 값이에요. 다른 핸드폰이나 다른 거리에서 잰 값과 비교하지 마세요.</p>`;
+  }
+  const obstruct = rec.dur > 6 || rec.r1 < 70;
+  const lv = obstruct ? (rec.dur > 6 && rec.r1 < 70 ? 2 : 1) : z && z.lv ? z.lv : 0;
+  let h = `<div class="verdict v${lv}"><i class="material-icons">${lv ? 'info' : 'check_circle'}</i><h1>${obstruct ? '숨을 내쉬는 길이 좁아졌을 수 있어요' : z && z.lv ? '부는 힘이 평소보다 약해요' : '숨을 잘 내쉬었어요'}</h1><p>세게 불어서 숨이 얼마나 빨리 나오는지 봤어요.</p></div>
+    <div class="card"><div class="label">바람 모양 (가장 센 것)</div>${curveSvg(rec, 'blow')}
+    <p class="fine" style="margin:4px 0 10px">건강하면 처음에 확 나오고 금방 끝나요. 기관지가 좁으면 낮고 길게 끌려요.</p>
+    <div class="crits">
+      ${row('다 내쉬는 시간', `${rec.dur}초`, '6초 이하', rec.dur <= 6)}
+      ${row('처음 1초에 나온 비율', `${rec.r1}%`, '70% 이상', rec.r1 >= 70)}
+      ${row('세기', `${Math.round(rec.power)}점`, z ? `내 최고의 ${z.pct}% · 80% 이상` : '오늘이 기준이 돼요', z ? z.lv === 0 : null)}
+    </div></div>`;
+  if (obstruct) h += `<div class="card finding ${lv === 2 ? 'l2' : 'l1'}"><h3>왜 이렇게 나올까요?</h3><p>기관지가 좁아지면(천식, 만성폐쇄성폐질환) 숨이 한 번에 빠져나오지 못해서 <b>처음 1초에 나오는 양이 줄고, 다 내쉬는 시간이 6초보다 길어져요</b>. 병원 폐활량 검사에서 보는 것과 같은 원리예요.</p>
+    <p class="act">기침, 가래, 쌕쌕거림, 숨참이 있거나 담배를 피웠다면 진료 때 "폐 기능 검사(폐활량 검사)"를 받아 보세요.</p></div>`;
+  else if (z && z.lv) h += `<div class="card finding l${z.lv}"><h3>내 최고 기록의 ${z.pct}%예요</h3><p>같은 자세로 쟀는데 평소보다 약하면 감기, 기관지염, 천식 악화일 수 있어요. 피곤하거나 덜 들이쉬어도 낮게 나와요.</p><p class="act">${z.lv === 2 ? '숨이 차거나 쌕쌕거리면 오늘 진료를 받으세요.' : '내일 다시 재 보세요.'}</p></div>`;
+  if (rec.steady === false) h += `<div class="card finding l1"><h3>3번의 세기가 많이 달랐어요</h3><p class="act">기록을 믿으려면 매번 같은 힘으로 끝까지 불어야 해요. 다음에 다시 해 보세요.</p></div>`;
+  h += `<p class="fine">리터 같은 폐활량 숫자는 나오지 않아요. 핸드폰 마이크로는 정확한 공기 양을 잴 수 없어서, <b>같은 핸드폰·같은 자세로 잰 내 기록끼리</b> 비교하는 참고용이에요.</p>`;
+  return h;
 }
