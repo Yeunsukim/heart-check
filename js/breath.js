@@ -1,9 +1,9 @@
 // 호흡: 호흡수 재기(배 위 핸드폰의 움직임), 한 숨에 길게 소리 내기(마이크, 최대 발성 시간),
 // 숨 고르기 연습(1분에 6번, 따라 쉬었는지 점수), 숨찬 정도 점검(mMRC)
 // 측정 중에는 화면을 못 보니 핸드폰이 말로 안내한다.
-import { getKey, setKey, getProfile } from './store.js?v=20261208k';
-import { useSheet, oneOf } from './bp.js?v=20261208k';
-import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208k';
+import { getKey, setKey, getProfile } from './store.js?v=20261208l';
+import { useSheet, oneOf } from './bp.js?v=20261208l';
+import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208l';
 
 const KB = 'hc.breath';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,7 +151,7 @@ function rateRun(box) {
     </div>
     <div class="wave brwave"><canvas id="brWave"></canvas></div>
     <div class="card glass brplace" id="brPlace">
-      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208k" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
+      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208l" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
       <h3>${P.t}</h3><ol class="steps" style="margin:0">${P.s.map(x => `<li>${x}</li>`).join('')}</ol>
       <p class="hint" style="margin:10px 0 0">핸드폰을 가만히 놓으면 <b>저절로 시작</b>하고, 핸드폰이 <b>말로 안내</b>해요. 화면은 보지 않아도 돼요.</p>
     </div>
@@ -610,9 +610,7 @@ function openMmrcSheet(onDone) {
 const SPECIAL = [
   ['mpt', 'record_voice_over', '한 숨에 길게 소리 내기', '마이크로 재는 폐·목소리 힘'],
   ['practice', 'self_improvement', '숨 고르기 연습', '1분에 6번, 따라 쉬면 점수'],
-  ['mmrc', 'directions_walk', '숨찬 정도 점검', '병원에서 쓰는 질문 하나'],
   ['blow', 'air', '세게 불기 검사', '입 크기 맞추고 "후—", 기관지 점검'],
-  ['cough', 'sick', '기침 세기', '사레를 뱉어 내는 힘'],
   ['sit', 'event_seat', '앉아서 재기', '눕기 힘들 때 가슴에 대고'],
 ];
 export function drawBreath(box) {
@@ -759,7 +757,7 @@ function blowRun(box) {
       <div class="bclive"><b id="bwSec">0.0</b><small>초</small></div></div>
     <div class="mpbar"><i id="mpLv"></i></div>
     <div class="card glass" id="bwHow" ${run.av ? 'hidden' : ''}>
-      <img src="img/blow.svg?v=20261208k" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
+      <img src="img/blow.svg?v=20261208l" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
       <ol class="steps" style="margin:0">
         <li><b>앉아서</b> 허리를 펴요. 매번 같은 자세로 해요.</li>
         <li>입은 <b>손가락 2개가 세로로 들어갈 만큼</b> 벌려요. 오므리지 않아요.</li>
