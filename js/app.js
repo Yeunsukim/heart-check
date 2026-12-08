@@ -1,15 +1,16 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208m';
-import { PulseMeter } from './pulse.js?v=20261208m';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208m';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208m';
-import { enableReorder } from './reorder.js?v=20261208m';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208m';
-import { drawPushCard, syncPush } from './push.js?v=20261208m';
-import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208m';
-import { drawBreath, drawBreathRun, breathHomeRow, stopBreath, breathClick } from './breath.js?v=20261208m';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208m';
-import { drawVessel } from './vessel.js?v=20261208m';
+import { judgePulse, limitsFor } from './signal.js?v=20261208n';
+import { PulseMeter } from './pulse.js?v=20261208n';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208n';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208n';
+import { enableReorder } from './reorder.js?v=20261208n';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208n';
+import { drawPushCard, syncPush } from './push.js?v=20261208n';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208n';
+import { drawBreath, drawBreathRun, breathHomeRow, stopBreath, breathClick } from './breath.js?v=20261208n';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208n';
+import { drawVessel } from './vessel.js?v=20261208n';
+import { drawToilet, toiletHomeRow } from './toilet.js?v=20261208n';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,6 +24,7 @@ const TESTS = [
   ['timeline', '혈관 건강', 'vessel', '양팔 혈압 차이, 발목-팔 비율, 맥압, 혈압 목표'],
   ['water_drop', '혈당 기록', 'glu', '혈당계 사진 읽기, 음식 반응, 저혈당 도우미'],
   ['air', '호흡', 'breath', '호흡수, 한 숨에 길게 소리 내기, 숨 고르기 연습'],
+  ['wc', '화장실 기록', 'toilet', '배뇨 일지, 변 모양, 전립선 증상 점수, 변비 기준'],
   ['accessibility_new', '기립 검사', '', '누웠다 일어설 때 맥박 변화'],
   ['monitor_weight', '몸무게', '', ''],
   ['edit_note', '증상 일기', '', ''],
@@ -96,7 +98,7 @@ function findingText(f, rec) {
 const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', borderline: '조금 들쭉날쭉', irregular: '불규칙' };
 
 // ── 화면 이동 ──
-const SCREENS = ['home', 'tests', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report', 'glu', 'glu-low', 'breath', 'breath-run', 'vessel'];
+const SCREENS = ['home', 'tests', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report', 'glu', 'glu-low', 'breath', 'breath-run', 'vessel', 'toilet'];
 let meter = null;
 let shownRecord = null;
 
@@ -119,7 +121,7 @@ function route() {
   if (name !== 'breath-run') stopBreath();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   // 아래 메뉴에서 지금 화면 표시
-  const tab = name.startsWith('pulse') ? 'tests' : name.startsWith('bp') || name.startsWith('glu') || name.startsWith('breath') || name === 'vessel' ? 'records' : name;
+  const tab = name.startsWith('pulse') ? 'tests' : name.startsWith('bp') || name.startsWith('glu') || name.startsWith('breath') || name === 'vessel' || name === 'toilet' ? 'records' : name;
   document.querySelectorAll('.nav a').forEach(a => {
     const on = a.dataset.tab === tab;
     a.classList.toggle('on', on);
@@ -131,7 +133,7 @@ function route() {
   window.scrollTo(0, 0);
   ({ home: drawHome, tests: drawTests, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen,
     bp: () => drawBp($('#bpBox')), 'bp-run': () => drawBpRun($('#bpRunBox')), 'bp-report': () => drawBpReport($('#bpReportBox')),
-    vessel: () => drawVessel($('#vsBox')),
+    vessel: () => drawVessel($('#vsBox')), toilet: () => drawToilet($('#wcBox')),
     breath: () => drawBreath($('#brBox')), 'breath-run': () => drawBreathRun($('#brRunBox')),
     glu: () => drawGlu($('#gluBox')), 'glu-low': () => drawGluLow($('#gluLowBox')) })[name]?.();
 }
@@ -187,12 +189,13 @@ function drawHome() {
   bpHomeRow($('#bpToday'));
   gluHomeRow($('#gluToday'));
   breathHomeRow($('#brToday'));
+  toiletHomeRow($('#wcToday'));
   $('#tiles').innerHTML = tilesHtml();
   orderHomeRows();
 }
 
 // 홈 위쪽 줄(약·혈압·혈당)도 검사 목록과 같은 순서로
-const HOME_ROWS = { medication: '#medToday', bloodtype: '#bpToday', water_drop: '#gluToday', air: '#brToday' };
+const HOME_ROWS = { medication: '#medToday', bloodtype: '#bpToday', water_drop: '#gluToday', air: '#brToday', wc: '#wcToday' };
 function orderHomeRows() {
   let at = $('#today');
   for (const [id] of orderedTests()) {

@@ -731,3 +731,34 @@ div.bprow { cursor: default; }
 .abicmp small { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; }
 .abiv.l0 { color: #34D27B; } .abiv.l1 { color: #FFD23F; } .abiv.l2 { color: #FF9A3C; }
 .vrow .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+
+/* 화장실 기록 */
+.tlsum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; text-align: center; }
+.tlsum b { display: block; font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tlsum span { font-size: 15px; color: var(--mute); }
+.ddays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0; }
+.ddays span { padding: 10px 0; border-radius: 14px; text-align: center; font-weight: 800; background: rgba(255,255,255,.05); color: var(--dim); }
+.ddays span.on { background: rgba(52,210,123,.18); color: #34D27B; }
+.ddays span.now { background: var(--accSoft); color: #ff8a70; outline: 2px solid rgba(255,79,54,.5); }
+.tltab th { text-align: left; font-size: 14px; }
+.tltab td { text-align: center; font-variant-numeric: tabular-nums; }
+.tltab td.bad { color: #FF9A3C; font-weight: 800; }
+.slotbars { display: grid; gap: 10px; margin-top: 10px; }
+.slotbar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 46px; align-items: center; gap: 10px; }
+.slotbar span { font-weight: 700; }
+.slotbar i { height: 14px; border-radius: 7px; background: rgba(255,255,255,.07); overflow: hidden; }
+.slotbar em { display: block; height: 100%; border-radius: 7px; background: #34D27B; }
+.slotbar em.hi { background: #FF9A3C; }
+.slotbar b { text-align: right; font-variant-numeric: tabular-nums; }
+.bsdist { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; height: 100px; margin-top: 10px; text-align: center; }
+.bsd { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+.bsd i { width: 70%; border-radius: 6px 6px 2px 2px; background: #34D27B; }
+.bsd.hard i { background: #FF9A3C; } .bsd.loose i { background: #FFD23F; }
+.bsd small { color: var(--mute); font-size: 12px; }
+.choices.bslist { grid-template-columns: 1fr; }
+.choice.bschoice { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 8px 12px 8px 8px; text-align: left; }
+.choice.bschoice .stool { width: 112px; height: 58px; display: block; }
+.bsn { display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.bsn b { font-size: 17px; }
+.bsn small { font-size: 13px; color: var(--mute); font-weight: 600; }
+.linkbtn { background: none; border: 0; padding: 4px 2px; color: #ff8a70; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

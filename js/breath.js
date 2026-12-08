@@ -1,9 +1,9 @@
 // 호흡: 호흡수 재기(배 위 핸드폰의 움직임), 한 숨에 길게 소리 내기(마이크, 최대 발성 시간),
 // 숨 고르기 연습(1분에 6번, 따라 쉬었는지 점수), 숨찬 정도 점검(mMRC)
 // 측정 중에는 화면을 못 보니 핸드폰이 말로 안내한다.
-import { getKey, setKey, getProfile } from './store.js?v=20261208m';
-import { useSheet, oneOf } from './bp.js?v=20261208m';
-import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208m';
+import { getKey, setKey, getProfile } from './store.js?v=20261208n';
+import { useSheet, oneOf } from './bp.js?v=20261208n';
+import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208n';
 
 const KB = 'hc.breath';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,7 +151,7 @@ function rateRun(box) {
     </div>
     <div class="wave brwave"><canvas id="brWave"></canvas></div>
     <div class="card glass brplace" id="brPlace">
-      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208m" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
+      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208n" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
       <h3>${P.t}</h3><ol class="steps" style="margin:0">${P.s.map(x => `<li>${x}</li>`).join('')}</ol>
       <p class="hint" style="margin:10px 0 0">핸드폰을 가만히 놓으면 <b>저절로 시작</b>하고, 핸드폰이 <b>말로 안내</b>해요. 화면은 보지 않아도 돼요.</p>
     </div>
@@ -757,7 +757,7 @@ function blowRun(box) {
       <div class="bclive"><b id="bwSec">0.0</b><small>초</small></div></div>
     <div class="mpbar"><i id="mpLv"></i></div>
     <div class="card glass" id="bwHow" ${run.av ? 'hidden' : ''}>
-      <img src="img/blow.svg?v=20261208m" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
+      <img src="img/blow.svg?v=20261208n" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
       <ol class="steps" style="margin:0">
         <li><b>앉아서</b> 허리를 펴요. 매번 같은 자세로 해요.</li>
         <li>입은 <b>손가락 2개가 세로로 들어갈 만큼</b> 벌려요. 오므리지 않아요.</li>

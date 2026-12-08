@@ -1,5 +1,5 @@
 // 내 정보: 사람 몸 그림의 부위를 누르면 그 부위 정보를 넣고 고친다
-import { getProfile, saveProfile } from './store.js?v=20261208m';
+import { getProfile, saveProfile } from './store.js?v=20261208n';
 
 const YN = [['yes', '예'], ['no', '아니오']];
 
@@ -115,7 +115,7 @@ function bodySvg(p) {
   };
   return `<svg viewBox="-56 0 412 430" class="bodysvg" role="group" aria-label="사람 몸 그림. 부위를 누르면 정보를 넣을 수 있어요">
     <defs><radialGradient id="hg"><stop offset="0" stop-color="#FF4F36" stop-opacity=".75"/><stop offset="1" stop-color="#FF4F36" stop-opacity="0"/></radialGradient></defs>
-    <image href="img/body.svg?v=20261208m" x="0" y="0" width="300" height="430"/>
+    <image href="img/body.svg?v=20261208n" x="0" y="0" width="300" height="430"/>
     <circle cx="166" cy="146" r="26" fill="url(#hg)" class="heartglow"/>
     ${SPOTS.map(spot).join('')}
   </svg>`;

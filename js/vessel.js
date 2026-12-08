@@ -2,8 +2,8 @@
 //   ① 혈압 목표 지키기 (지난 14일)  ② 맥압 (위 − 아래, 지난 30일)
 //   ③ 양팔 혈압 차이 (혈압 화면의 "양팔 비교")  ④ 발목-팔 혈압 비율
 // 모두 참고용. 위험 신호는 진료로 안내한다.
-import { getBp, getProfile, getVessel, dayKey } from './store.js?v=20261208m';
-import { startBpRun, homeSit, flat, mean, lastArms, abiResult, abiClass, mdT } from './bp.js?v=20261208m';
+import { getBp, getProfile, getVessel, dayKey } from './store.js?v=20261208n';
+import { startBpRun, homeSit, flat, mean, lastArms, abiResult, abiClass, mdT } from './bp.js?v=20261208n';
 
 const DOT = ['d0', 'd1', 'd2', 'd3'];
 
@@ -68,7 +68,7 @@ export function drawVessel(box) {
   h += card(arms?.lv, '③ 양팔 혈압 차이', '양팔을 차례로 재서 위 숫자가 <b>10 이상</b> 차이 나면 팔로 가는 큰 혈관이 좁아졌을 수 있다는 단서예요. <b>15 이상</b>이면 진료를 권해요.'
     + (arms ? ` 지난번 차이는 <b>${arms.ds}</b>이었어요.` : ''), '한쪽 팔에 마비가 있으면 그쪽 혈압이 다르게 나올 수 있어서, 결과를 볼 때 참고해 주세요.');
   h += `<div class="card finding l${abi?.lv ?? 0}"><h3>④ 발목-팔 혈압 비율</h3>
-    <img src="img/abi.svg?v=20261208m" class="bwimg" width="340" height="210" alt="누워서 팔꿈치 위와 발목 복숭아뼈 위에 혈압계 띠를 감은 그림">
+    <img src="img/abi.svg?v=20261208n" class="bwimg" width="340" height="210" alt="누워서 팔꿈치 위와 발목 복숭아뼈 위에 혈압계 띠를 감은 그림">
     <p>누워서 발목 혈압을 팔 혈압으로 나눈 값이에요. 다리 혈관이 좁아지면 발목 혈압이 낮아져요. 병원 혈관 검사(ABI)와 같은 원리예요.</p>
     <div class="crits">
       <div class="crit ok"><span class="cn">정상</span><b>1.00~1.40</b><span class="cs">다리 혈관 흐름이 괜찮아요</span><i class="material-icons">check_circle</i></div>
