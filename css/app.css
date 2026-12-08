@@ -657,3 +657,18 @@ body.camopen { overflow: hidden; }
 .fspot.yes .fdot { fill: var(--ok); stroke: #0b0c0e; }
 .fspot.no .fdot { fill: var(--sos); stroke: #0b0c0e; }
 .fspot .fmark { fill: #0b0c0e; font-size: 16px; font-weight: 900; pointer-events: none; }
+
+/* 홈 맥박 카드: 누르면 맥박 검사 */
+.hero.tap { cursor: pointer; transition: transform .15s ease, border-color .15s; }
+.hero.tap:active { transform: scale(.985); }
+.hero-go { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; padding: 12px 14px; min-height: 52px;
+  border-radius: 16px; background: var(--grad); color: #fff; font-weight: 800; font-size: 17px; box-shadow: 0 8px 22px rgba(232,23,79,.28); }
+.hero-go .material-icons { font-size: 22px; }
+.hero-go .material-icons:last-child { margin-left: auto; }
+/* "검사" 메뉴: 한 줄씩 큰 목록 */
+.tiles.tlist { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.tiles.tlist .tile { flex-direction: row; align-items: center; min-height: 72px; gap: 14px; padding: 12px 16px; }
+.tiles.tlist .tile .soon { position: static; margin-left: auto; flex: none; }
+.tiles.tlist .tile .tn { display: block; font-size: 18px; font-weight: 700; }
+.tiles.tlist .tile .tn small { display: block; font-size: 13px; font-weight: 500; color: var(--mute); margin-top: 2px; }
+.tiles.tlist .tile .ic { width: 44px; height: 44px; flex: none; }

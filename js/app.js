@@ -1,23 +1,36 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208d';
-import { PulseMeter } from './pulse.js?v=20261208d';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208d';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208d';
-import { enableReorder } from './reorder.js?v=20261208d';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208d';
-import { drawPushCard, syncPush } from './push.js?v=20261208d';
-import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208d';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208d';
+import { judgePulse, limitsFor } from './signal.js?v=20261208e';
+import { PulseMeter } from './pulse.js?v=20261208e';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208e';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208e';
+import { enableReorder } from './reorder.js?v=20261208e';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208e';
+import { drawPushCard, syncPush } from './push.js?v=20261208e';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208e';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208e';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ── 앞으로 추가할 검사 ──
-const SOON = [
-  ['water_drop', '혈당'], ['air', '호흡수'], ['accessibility_new', '기립 검사'], ['bloodtype', '혈압 기록'], ['monitor_weight', '몸무게'],
-  ['edit_note', '증상 일기'], ['directions_walk', '6분 걷기'], ['touch_app', '손가락 두드리기'],
-  ['face', '뇌졸중 경고 점검'], ['bedtime', '코골이·숨 멈춤'], ['hearing', '심장 소리 녹음'], ['sensors', '가슴+손가락 측정'],
-  ['tag_faces', '얼굴로 맥박'], ['self_improvement', '균형 검사'],
+// ── 검사 목록 (홈과 "검사" 메뉴가 같은 목록·같은 순서를 쓴다) ──
+// [아이콘(고유 표시), 이름, 열 화면(없으면 준비 중), 한 줄 설명]
+const TESTS = [
+  ['favorite', '맥박·박자 검사', 'pulse-intro', '손가락을 카메라에 대고 1분'],
+  ['medication', '약 먹기', 'schedule', '오늘 먹을 약과 알림'],
+  ['bloodtype', '혈압 기록', 'bp', '혈압계 사진·말로 넣기, 병원용 요약'],
+  ['water_drop', '혈당 기록', 'glu', '혈당계 사진 읽기, 음식 반응, 저혈당 도우미'],
+  ['air', '호흡수', '', '핸드폰을 가슴에 올리고 1분'],
+  ['accessibility_new', '기립 검사', '', '누웠다 일어설 때 맥박 변화'],
+  ['monitor_weight', '몸무게', '', ''],
+  ['edit_note', '증상 일기', '', ''],
+  ['directions_walk', '6분 걷기', '', ''],
+  ['touch_app', '손가락 두드리기', '', ''],
+  ['face', '뇌졸중 경고 점검', '', ''],
+  ['bedtime', '코골이·숨 멈춤', '', ''],
+  ['hearing', '심장 소리 녹음', '', ''],
+  ['sensors', '가슴+손가락 측정', '', ''],
+  ['tag_faces', '얼굴로 맥박', '', ''],
+  ['self_improvement', '균형 검사', '', ''],
 ];
 
 const LEVEL = {
@@ -80,9 +93,7 @@ function findingText(f, rec) {
 const RHYTHM = { regular: '고름', ectopic: '가끔 일찍 뛰는 박동', borderline: '조금 들쭉날쭉', irregular: '불규칙' };
 
 // ── 화면 이동 ──
-const SCREENS = ['home', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report', 'glu', 'glu-low'];
-// 홈의 검사 칸 중 이미 열린 것: 아이콘 이름 → 화면
-const LIVE = { bloodtype: 'bp', water_drop: 'glu' };
+const SCREENS = ['home', 'tests', 'profile', 'pulse-intro', 'pulse-run', 'pulse-result', 'records', 'schedule', 'bp', 'bp-run', 'bp-report', 'glu', 'glu-low'];
 let meter = null;
 let shownRecord = null;
 
@@ -104,7 +115,7 @@ function route() {
   if (name !== 'glu-low') stopGluLow();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
   // 아래 메뉴에서 지금 화면 표시
-  const tab = name.startsWith('pulse') ? 'pulse' : name.startsWith('bp') || name.startsWith('glu') ? 'records' : name;
+  const tab = name.startsWith('pulse') ? 'tests' : name.startsWith('bp') || name.startsWith('glu') ? 'records' : name;
   document.querySelectorAll('.nav a').forEach(a => {
     const on = a.dataset.tab === tab;
     a.classList.toggle('on', on);
@@ -114,7 +125,7 @@ function route() {
   document.body.classList.toggle('running', name === 'pulse-run' || name === 'bp-run' || name === 'glu-low');
   document.body.classList.toggle('calm', name === 'pulse-run');
   window.scrollTo(0, 0);
-  ({ home: drawHome, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen,
+  ({ home: drawHome, tests: drawTests, profile: drawProfile, 'pulse-run': startRun, 'pulse-result': drawResult, records: drawRecords, schedule: drawScheduleScreen,
     bp: () => drawBp($('#bpBox')), 'bp-run': () => drawBpRun($('#bpRunBox')), 'bp-report': () => drawBpReport($('#bpReportBox')),
     glu: () => drawGlu($('#gluBox')), 'glu-low': () => drawGluLow($('#gluLowBox')) })[name]?.();
 }
@@ -132,6 +143,7 @@ function fmtTime(t) {
   return same ? `오늘 ${hm}` : `${d.getMonth() + 1}월 ${d.getDate()}일 ${hm}`;
 }
 
+const heroGo = '<span class="hero-go"><i class="material-icons">touch_app</i>이 카드를 누르면 맥박 검사<i class="material-icons">chevron_right</i></span>';
 const heartIcon = beat => `<div class="heartbeat" style="--beat:${beat}s"><i class="ring1"></i><i class="ring2"></i><div class="core"><i class="material-icons">favorite</i></div></div>`;
 
 function drawHome() {
@@ -143,7 +155,7 @@ function drawHome() {
   const box = $('#today');
   if (!last) {
     box.innerHTML = `<div class="hero-empty">${heartIcon(1)}<div><div class="label">최근 맥박</div>
-      <p>아직 기록이 없어요.<br>첫 검사를 해 볼까요?</p></div></div>`;
+      <p>아직 기록이 없어요.<br>첫 검사를 해 볼까요?</p></div></div>${heroGo}`;
   } else {
     const lv = LEVEL[last.level];
     const hr = last.bad ? null : Math.round(last.hr);
@@ -153,7 +165,7 @@ function drawHome() {
         ${heartIcon(hr ? (60 / hr).toFixed(2) : 1)}
       </div>
       ${good.length >= 2 ? '<div class="spark" id="spark"></div>' : ''}
-      <span class="chip"><span class="dot d${last.level}"></span>${esc(lv.title)}</span>`;
+      <span class="chip"><span class="dot d${last.level}"></span>${esc(lv.title)}</span>${heroGo}`;
     if (good.length >= 2) drawSpark($('#spark'), good.slice(-10));
   }
   // 오늘 약 요약 (약을 등록했을 때만)
@@ -168,38 +180,52 @@ function drawHome() {
   }
   bpHomeRow($('#bpToday'));
   gluHomeRow($('#gluToday'));
-  $('#tiles').innerHTML = orderedSoon().map(([ic, name]) => LIVE[ic]
-    ? `<div class="tile live" role="listitem" data-id="${ic}" data-href="${LIVE[ic]}" tabindex="0" aria-label="${name} 열기"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">열림</span></div>`
-    : `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span>${name}</span><span class="soon">준비 중</span></div>`).join('');
+  $('#tiles').innerHTML = tilesHtml();
 }
+
+// 검사 칸 그리기 (list=true면 "검사" 메뉴의 한 줄짜리 큰 목록)
+function tilesHtml(list) {
+  return orderedTests().map(([ic, name, href, desc]) => href
+    ? `<div class="tile live" role="listitem" data-id="${ic}" data-href="${href}" tabindex="0" aria-label="${name} 열기"><span class="ic"><i class="material-icons">${ic}</i></span><span class="tn">${name}${list && desc ? `<small>${desc}</small>` : ''}</span><span class="soon">${list ? '열기' : '열림'}</span></div>`
+    : `<div class="tile" role="listitem" data-id="${ic}" aria-disabled="true"><span class="ic"><i class="material-icons">${ic}</i></span><span class="tn">${name}</span><span class="soon">준비 중</span></div>`).join('');
+}
+function drawTests() { $('#testTiles').innerHTML = tilesHtml(true); }
 
 // 검사 칸 순서: 내가 끌어서 바꾼 순서를 핸드폰에 저장
 const ORDER_KEY = 'hc.tileOrder';
-function orderedSoon() {
+// 저장된 순서에 없는 새 검사: 열린 검사는 맨 앞, 준비 중은 맨 뒤
+function orderedTests() {
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem(ORDER_KEY)) || []; } catch {}
-  const pos = id => { const i = saved.indexOf(id); return i < 0 ? 1e6 : i; };
-  return SOON.map((t, i) => [t, i]).sort((a, b) => (pos(a[0][0]) - pos(b[0][0])) || (a[1] - b[1])).map(x => x[0]);
+  const pos = t => { const i = saved.indexOf(t[0]); return i >= 0 ? i : t[2] ? -1 : 1e6; };
+  return TESTS.map((t, i) => [t, i]).sort((a, b) => (pos(a[0]) - pos(b[0])) || (a[1] - b[1])).map(x => x[0]);
 }
-const sorter = enableReorder($('#tiles'), '.tile', ids => {
-  try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch {}
-}, on => {
-  $('#sortBtn').classList.toggle('on', on);
-  $('#sortBtn').innerHTML = on
-    ? '<i class="material-icons">check</i><span>다 했어요</span>'
-    : '<i class="material-icons">swap_vert</i><span>순서 바꾸기</span>';
-  $('#sortHint span').textContent = on
-    ? '칸을 끌어서 원하는 자리에 놓으세요. 끝나면 \'다 했어요\'를 눌러요'
-    : '\'순서 바꾸기\'를 누르거나 칸을 길게 누르면 옮길 수 있어요';
-});
-// 열린 검사 칸을 누르면 그 화면으로 (순서 바꾸는 중에는 열지 않는다)
-const openTile = t => { if (t?.dataset.href && !sorter.isEditing()) location.hash = t.dataset.href; };
-$('#tiles').addEventListener('click', e => openTile(e.target.closest('.tile')));
-$('#tiles').addEventListener('keydown', e => { if (e.key === 'Enter') openTile(e.target.closest('.tile')); });
+// 홈 목록과 "검사" 메뉴 목록 둘 다 순서 바꾸기
+function makeSorter(box, btn, hint) {
+  const sorter = enableReorder(box, '.tile', ids => {
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(ids)); } catch {}
+  }, on => {
+    btn.classList.toggle('on', on);
+    btn.innerHTML = on
+      ? '<i class="material-icons">check</i><span>다 했어요</span>'
+      : '<i class="material-icons">swap_vert</i><span>순서 바꾸기</span>';
+    hint.querySelector('span').textContent = on
+      ? '칸을 끌어서 원하는 자리에 놓으세요. 끝나면 \'다 했어요\'를 눌러요'
+      : '\'순서 바꾸기\'를 누르거나 칸을 길게 누르면 옮길 수 있어요';
+  });
+  // 열린 검사 칸을 누르면 그 화면으로 (순서 바꾸는 중에는 열지 않는다)
+  const openTile = t => { if (t?.dataset.href && !sorter.isEditing()) location.hash = t.dataset.href; };
+  box.addEventListener('click', e => openTile(e.target.closest('.tile')));
+  box.addEventListener('keydown', e => { if (e.key === 'Enter') openTile(e.target.closest('.tile')); });
+  btn.addEventListener('click', () => sorter.setEditing(!sorter.isEditing()));
+  addEventListener('hashchange', () => { if (sorter.isEditing()) sorter.setEditing(false); });
+  return sorter;
+}
+const sorters = [makeSorter($('#tiles'), $('#sortBtn'), $('#sortHint')), makeSorter($('#testTiles'), $('#sortBtn2'), $('#sortHint2'))];
+// 홈의 맥박 카드(뛰는 하트)를 누르면 맥박 검사
+$('#today').addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = 'pulse-intro'; });
 $('#bpRunBox').addEventListener('click', e => bpRunClick(e, $('#bpRunBox')));
 $('#gluLowBox').addEventListener('click', e => gluLowClick(e, $('#gluLowBox')));
-$('#sortBtn').addEventListener('click', () => sorter.setEditing(!sorter.isEditing()));
-addEventListener('hashchange', () => { if (sorter.isEditing()) sorter.setEditing(false); });
 
 // 홈 카드 안의 최근 맥박 곡선
 function drawSpark(el, recs) {
@@ -529,7 +555,7 @@ let lastCheck = 0;
 async function checkNewVersion() {
   if (!MY_VER || Date.now() - lastCheck < 30000) return;
   // 측정 중이거나 입력 창·순서 바꾸기가 열려 있으면 방해하지 않는다
-  if (document.body.classList.contains('running') || !$('#sheet').hidden || sorter.isEditing()) return;
+  if (document.body.classList.contains('running') || !$('#sheet').hidden || sorters.some(x => x.isEditing())) return;
   lastCheck = Date.now();
   try {
     const html = await (await fetch(`./index.html?check=${Date.now()}`, { cache: 'no-store' })).text();

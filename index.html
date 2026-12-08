@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-<link rel="stylesheet" href="css/app.css?v=20261208d">
+<link rel="stylesheet" href="css/app.css?v=20261208e">
 </head>
 <body>
 <!-- 움직이는 배경: 떠다니는 빛 + 지나가는 심전도선 -->
@@ -39,11 +39,10 @@
 <section class="screen" id="s-home">
   <p class="eyebrow" id="today-date"></p>
   <h1 class="hello">오늘 심장은 어떤가요?</h1>
-  <div id="today" class="hero glass"></div>
+  <div id="today" class="hero glass tap" data-go="pulse-intro" role="button" tabindex="0" aria-label="맥박·박자 검사 시작"></div>
   <a id="medToday" class="medrow medtoday" href="#schedule" hidden></a>
   <a id="bpToday" class="medrow medtoday bptoday" href="#bp"></a>
   <a id="gluToday" class="medrow medtoday bptoday" href="#glu"></a>
-  <button class="btn big primary" data-go="pulse-intro"><i class="material-icons">favorite</i>맥박·박자 검사 시작</button>
   <div class="subrow">
     <h2 class="sub">검사 목록</h2>
     <button class="mini" id="sortBtn"><i class="material-icons">swap_vert</i><span>순서 바꾸기</span></button>
@@ -51,6 +50,16 @@
   <p class="hint" id="sortHint"><i class="material-icons">pan_tool_alt</i><span>'순서 바꾸기'를 누르거나 칸을 길게 누르면 옮길 수 있어요</span></p>
   <div class="tiles" id="tiles" role="list"></div>
   <p class="fine">하트로그는 건강 관리를 돕는 참고용이에요. 의사의 진단을 대신하지 않아요.</p>
+</section>
+
+<!-- 검사 목록 (아래 메뉴 "검사") -->
+<section class="screen" id="s-tests">
+  <div class="subrow" style="margin-top:8px">
+    <h1 style="margin:0">검사 목록</h1>
+    <button class="mini" id="sortBtn2"><i class="material-icons">swap_vert</i><span>순서 바꾸기</span></button>
+  </div>
+  <p class="hint" id="sortHint2"><i class="material-icons">pan_tool_alt</i><span>'순서 바꾸기'를 누르거나 칸을 길게 누르면 옮길 수 있어요</span></p>
+  <div class="tiles tlist" id="testTiles" role="list"></div>
 </section>
 
 <!-- 내 정보: 몸 그림 -->
@@ -64,7 +73,7 @@
 <section class="screen" id="s-pulse-intro">
   <h1>맥박·박자 검사</h1>
   <div class="howto glass">
-    <img src="img/finger.svg?v=20261208d" width="340" height="240" alt="핸드폰 뒷면 카메라와 플래시를 검지 끝으로 살짝 덮는 그림">
+    <img src="img/finger.svg?v=20261208e" width="340" height="240" alt="핸드폰 뒷면 카메라와 플래시를 검지 끝으로 살짝 덮는 그림">
   </div>
   <ol class="steps">
     <li><b>5분쯤 앉아서 쉰 뒤</b>에 해요.</li>
@@ -152,7 +161,7 @@
 <!-- 아래쪽 메뉴 -->
 <nav class="nav" aria-label="아래쪽 메뉴">
   <a href="#home" data-tab="home"><i class="material-icons">home</i><span>홈</span></a>
-  <a href="#pulse-intro" data-tab="pulse"><i class="material-icons">monitor_heart</i><span>검사</span></a>
+  <a href="#tests" data-tab="tests"><i class="material-icons">monitor_heart</i><span>검사</span></a>
   <a href="#schedule" data-tab="schedule"><i class="material-icons">event_available</i><span>일정</span></a>
   <a href="#records" data-tab="records"><i class="material-icons">insights</i><span>기록</span></a>
   <a href="#profile" data-tab="profile"><i class="material-icons">person</i><span>내 정보</span></a>
@@ -186,6 +195,6 @@
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=20261208d"></script>
+<script type="module" src="js/app.js?v=20261208e"></script>
 </body>
 </html>
