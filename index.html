@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-<link rel="stylesheet" href="css/app.css?v=20261208g">
+<link rel="stylesheet" href="css/app.css?v=20261208i">
 </head>
 <body>
 <!-- 움직이는 배경: 떠다니는 빛 + 지나가는 심전도선 -->
@@ -43,6 +43,7 @@
   <a id="medToday" class="medrow medtoday" href="#schedule" hidden></a>
   <a id="bpToday" class="medrow medtoday bptoday" href="#bp"></a>
   <a id="gluToday" class="medrow medtoday bptoday" href="#glu"></a>
+  <a id="brToday" class="medrow medtoday bptoday" href="#breath"></a>
   <div class="subrow">
     <h2 class="sub">검사 목록</h2>
     <button class="mini" id="sortBtn"><i class="material-icons">swap_vert</i><span>순서 바꾸기</span></button>
@@ -73,7 +74,7 @@
 <section class="screen" id="s-pulse-intro">
   <h1>맥박·박자 검사</h1>
   <div class="howto glass">
-    <img src="img/finger.svg?v=20261208g" width="340" height="240" alt="핸드폰 뒷면 카메라와 플래시를 검지 끝으로 살짝 덮는 그림">
+    <img src="img/finger.svg?v=20261208i" width="340" height="240" alt="핸드폰 뒷면 카메라와 플래시를 검지 끝으로 살짝 덮는 그림">
   </div>
   <ol class="steps">
     <li><b>5분쯤 앉아서 쉰 뒤</b>에 해요.</li>
@@ -146,11 +147,23 @@
   <div id="gluLowBox"></div>
 </section>
 
+<!-- 호흡 -->
+<section class="screen" id="s-breath">
+  <h1>호흡</h1>
+  <div id="brBox"></div>
+</section>
+
+<!-- 호흡 측정 중 -->
+<section class="screen" id="s-breath-run">
+  <div id="brRunBox"></div>
+</section>
+
 <!-- 기록 -->
 <section class="screen" id="s-records">
   <h1>지난 기록</h1>
   <a class="medrow" href="#bp"><span class="ic"><i class="material-icons">bloodtype</i></span><span class="mt"><b>혈압 기록</b><small>혈압 변화와 특별 점검 결과는 여기서 봐요</small></span><i class="material-icons go">chevron_right</i></a>
   <a class="medrow" href="#glu"><span class="ic"><i class="material-icons">water_drop</i></span><span class="mt"><b>혈당 기록</b><small>혈당 변화와 음식별 혈당 오름은 여기서 봐요</small></span><i class="material-icons go">chevron_right</i></a>
+  <a class="medrow" href="#breath"><span class="ic"><i class="material-icons">air</i></span><span class="mt"><b>호흡 기록</b><small>호흡수 변화와 소리 내기·숨 고르기 기록은 여기서 봐요</small></span><i class="material-icons go">chevron_right</i></a>
   <h2 class="sub">맥박 기록</h2>
   <div id="trend" class="card glass"></div>
   <div id="recList"></div>
@@ -195,6 +208,6 @@
   </div>
 </div>
 
-<script type="module" src="js/app.js?v=20261208g"></script>
+<script type="module" src="js/app.js?v=20261208i"></script>
 </body>
 </html>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 190">
+  <!-- 천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습 (옆에서 본 그림) -->
+  <style>
+    .rise { animation: rise 4.5s ease-in-out infinite; transform-origin: 180px 140px; }
+    @keyframes rise { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px); } }
+    .arw { animation: arw 4.5s ease-in-out infinite; }
+    @keyframes arw { 0%, 100% { opacity: .45; } 40% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .rise, .arw { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="mat" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#1c1f24"/></linearGradient>
+    <linearGradient id="pillow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e9edf2"/><stop offset="1" stop-color="#9aa3ae"/></linearGradient>
+    <linearGradient id="shirt" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8aa3c2"/><stop offset=".45" stop-color="#5f7a9c"/><stop offset="1" stop-color="#34465e"/></linearGradient>
+    <linearGradient id="sleeve" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7590b2"/><stop offset="1" stop-color="#3d5170"/></linearGradient>
+    <linearGradient id="pants" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4b505a"/><stop offset=".5" stop-color="#30343b"/><stop offset="1" stop-color="#1b1d22"/></linearGradient>
+    <linearGradient id="skin" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f0c3a8"/><stop offset=".55" stop-color="#d8977a"/><stop offset="1" stop-color="#a6644b"/></linearGradient>
+    <linearGradient id="sock" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d9dde3"/><stop offset="1" stop-color="#8d949e"/></linearGradient>
+    <linearGradient id="hair" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1a1310"/><stop offset="1" stop-color="#3b2b22"/></linearGradient>
+    <linearGradient id="phone" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5b616b"/><stop offset="1" stop-color="#1d2025"/></linearGradient>
+    <radialGradient id="screenGlow" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#5ec8ff" stop-opacity=".55"/><stop offset="1" stop-color="#5ec8ff" stop-opacity="0"/></radialGradient>
+    <filter id="b2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="b4" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 .3  0 0 0 0 .16  0 0 0 0 .1  0 0 0 .4 -.16" result="g"/>
+      <feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- 바닥 매트 -->
+  <rect x="6" y="146" width="328" height="22" rx="11" fill="url(#mat)"/>
+  <rect x="12" y="147" width="316" height="3" rx="1.5" fill="#fff" opacity=".08"/>
+  <!-- 베개 -->
+  <path d="M18 146 C14 132 22 120 40 118 L86 118 C102 120 108 132 104 146 Z" fill="url(#pillow)"/>
+  <path d="M30 124 C50 128 76 128 96 124" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+  <!-- 몸 아래 그림자 -->
+  <ellipse cx="190" cy="148" rx="140" ry="6" fill="#000" opacity=".5" filter="url(#b4)"/>
+
+  <!-- 다리(바지) -->
+  <path d="M196 106 C222 104 250 110 270 116 C290 120 306 122 318 124 L320 146 L196 146 Z" fill="url(#pants)"/>
+  <path d="M232 112 C246 116 258 118 268 122" fill="none" stroke="#5a606b" stroke-width="1.5" opacity=".6"/>
+  <ellipse cx="268" cy="121" rx="10" ry="4" fill="#5a606b" opacity=".35" filter="url(#b2)"/>
+  <!-- 발(양말): 발끝이 위로 -->
+  <path d="M314 124 C316 110 318 98 324 92 C330 88 336 92 335 100 C334 112 332 130 330 146 L314 146 Z" fill="url(#sock)"/>
+  <path d="M318 132 C322 134 328 134 331 132" fill="none" stroke="#7a818b" stroke-width="1.2" opacity=".6"/>
+
+  <!-- 몸통(티셔츠) + 숨 쉴 때 오르내림 -->
+  <g class="rise">
+    <path d="M92 146 C92 128 96 112 106 104 C118 96 134 92 150 94 C162 96 168 100 176 98 C188 95 200 98 206 106 C210 116 210 132 208 146 Z" fill="url(#shirt)"/>
+    <path d="M120 104 C130 100 142 100 150 102 M178 103 C188 101 196 104 200 110" fill="none" stroke="#a9bfd9" stroke-width="2" opacity=".45" filter="url(#b2)"/>
+    <path d="M150 112 C156 118 166 120 174 118" fill="none" stroke="#2c3b50" stroke-width="2" opacity=".35" filter="url(#b2)"/>
+    <!-- 핸드폰 (배꼽 위) -->
+    <g transform="rotate(5 180 96)">
+      <ellipse cx="181" cy="98.5" rx="22" ry="2.5" fill="#1d2838" opacity=".7" filter="url(#b2)"/>
+      <rect x="160" y="91" width="42" height="7" rx="3" fill="url(#phone)"/>
+      <rect x="162" y="91" width="38" height="2" rx="1" fill="#5ec8ff"/>
+      <rect x="150" y="62" width="62" height="30" fill="url(#screenGlow)"/>
+    </g>
+  </g>
+
+  <!-- 팔(가까운 쪽): 몸 옆에 내려놓음 -->
+  <path d="M104 118 C124 114 146 118 160 124 C164 130 160 136 152 136 C136 134 118 132 104 132 Z" fill="url(#sleeve)"/>
+  <g filter="url(#grain)">
+    <path d="M150 124 C170 126 190 130 206 134 C214 136 222 136 228 138 C234 140 234 146 226 146 L206 146 C190 142 168 138 150 136 Z" fill="url(#skin)"/>
+    <!-- 목·머리 -->
+    <path d="M80 106 C88 104 98 104 108 108 L108 134 C98 136 88 134 78 130 Z" fill="url(#skin)"/>
+    <path d="M40 120 C36 104 44 90 58 86 C62 84 64 80 66 77 C68 74 71 74 72 77 C73 80 74 83 76 84 C79 85 81 87 81 90 C82 92 81 94 81 96 C83 98 84 101 83 104 C86 108 87 114 85 122 C83 132 74 138 60 138 C48 138 42 130 40 120 Z" fill="url(#skin)"/>
+  </g>
+  <!-- 손가락 -->
+  <path d="M220 140 L232 141 M219 143 L231 144" stroke="#9c5c45" stroke-width="1" opacity=".6"/>
+  <!-- 얼굴 그늘·눈·입·귀 -->
+  <ellipse cx="74" cy="83.5" rx="1.6" ry="1" fill="#7a3f2c" opacity=".6"/>
+  <ellipse cx="66" cy="88" rx="6" ry="4" fill="#8a4a34" opacity=".25" filter="url(#b2)"/>
+  <ellipse cx="72" cy="100" rx="7" ry="5" fill="#e8907a" opacity=".22" filter="url(#b2)"/>
+  <path d="M64 90.5 q3.5 1.6 7 .4" fill="none" stroke="#3a2418" stroke-width="1.3" stroke-linecap="round" opacity=".85"/>
+  <path d="M63 87 q4 -2 8 -.5" fill="none" stroke="#3a2418" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>
+  <path d="M81 91.5 q-2 1 -3 2.5" fill="none" stroke="#9c4a3a" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+  <ellipse cx="56" cy="112" rx="5" ry="7" fill="#c98a6e" stroke="#a6644b" stroke-width="1"/>
+  <ellipse cx="72" cy="118" rx="10" ry="6" fill="#8a4a34" opacity=".25" filter="url(#b2)"/>
+  <!-- 머리카락 -->
+  <path d="M40 122 C34 108 38 92 50 86 C56 82 62 82 66 84 C58 88 52 96 50 106 C48 116 50 128 56 136 C48 136 42 130 40 122 Z" fill="url(#hair)"/>
+
+  <!-- 오르내림 화살표 -->
+  <g class="arw" fill="none" stroke="#5ec8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M181 46 L181 74"/>
+    <path d="M174 53 L181 46 L188 53"/>
+    <path d="M174 67 L181 74 L188 67"/>
+  </g>
+  <text x="196" y="58" fill="#cfefff" font-size="13" font-weight="700" font-family="Pretendard, -apple-system, sans-serif">숨 쉴 때마다</text>
+  <text x="196" y="74" fill="#cfefff" font-size="13" font-weight="700" font-family="Pretendard, -apple-system, sans-serif">배가 오르내려요</text>
+</svg>
