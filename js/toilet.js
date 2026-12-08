@@ -3,9 +3,9 @@
 //       + 국제 전립선 증상 점수(IPSS, 7문항 + 삶의 질 1문항)
 // 대변: 브리스톨 대변 척도(1~7형) + 로마 IV 기능성 변비 기준
 // 모두 참고용. 피·까만 변·소변이 전혀 안 나옴 같은 위험 신호는 진료·응급실로 안내한다.
-import { getKey, setKey, getProfile, getMeds, dayKey } from './store.js?v=20261208o';
-import { useSheet, oneOf, toInput } from './bp.js?v=20261208o';
-import { stoolSvg, BRISTOL } from './stoolart.js?v=20261208o';
+import { getKey, setKey, getProfile, getMeds, dayKey } from './store.js?v=20261208p';
+import { useSheet, oneOf, toInput } from './bp.js?v=20261208p';
+import { stoolSvg, BRISTOL } from './stoolart.js?v=20261208p';
 
 const KT = 'hc.toilet', KD = 'hc.udiary', KS = 'hc.toiletSet';
 const getAll = () => getKey(KT, []);

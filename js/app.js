@@ -1,17 +1,17 @@
 // 화면 이동과 그리기
-import { judgePulse, limitsFor } from './signal.js?v=20261208o';
-import { PulseMeter } from './pulse.js?v=20261208o';
-import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208o';
-import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208o';
-import { enableReorder } from './reorder.js?v=20261208o';
-import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208o';
-import { drawPushCard, syncPush } from './push.js?v=20261208o';
-import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208o';
-import { drawBreath, drawBreathRun, breathHomeRow, stopBreath, breathClick } from './breath.js?v=20261208o';
-import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208o';
-import { drawVessel } from './vessel.js?v=20261208o';
-import { drawToilet, toiletHomeRow } from './toilet.js?v=20261208o';
-import { shapeCardHtml } from './pwave.js?v=20261208o';
+import { judgePulse, limitsFor } from './signal.js?v=20261208p';
+import { PulseMeter } from './pulse.js?v=20261208p';
+import { getProfile, getRecords, addRecord, findRecord, clearRecords } from './store.js?v=20261208p';
+import { drawProfilePage, openSheet, regionDone, profileForJudge } from './profile.js?v=20261208p';
+import { enableReorder } from './reorder.js?v=20261208p';
+import { drawSchedule, todaySummary, hmText } from './meds.js?v=20261208p';
+import { drawPushCard, syncPush } from './push.js?v=20261208p';
+import { drawGlu, drawGluLow, gluHomeRow, stopGluLow, gluLowClick } from './glucose.js?v=20261208p';
+import { drawBreath, drawBreathRun, breathHomeRow, stopBreath, breathClick } from './breath.js?v=20261208p';
+import { drawBp, drawBpRun, drawBpReport, bpHomeRow, stopBpRun, bpRunClick } from './bp.js?v=20261208p';
+import { drawVessel, vesselHomeRow } from './vessel.js?v=20261208p';
+import { drawToilet, toiletHomeRow } from './toilet.js?v=20261208p';
+import { shapeCardHtml } from './pwave.js?v=20261208p';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -191,12 +191,13 @@ function drawHome() {
   gluHomeRow($('#gluToday'));
   breathHomeRow($('#brToday'));
   toiletHomeRow($('#wcToday'));
+  vesselHomeRow($('#vsToday'));
   $('#tiles').innerHTML = tilesHtml();
   orderHomeRows();
 }
 
 // 홈 위쪽 줄(약·혈압·혈당)도 검사 목록과 같은 순서로
-const HOME_ROWS = { medication: '#medToday', bloodtype: '#bpToday', water_drop: '#gluToday', air: '#brToday', wc: '#wcToday' };
+const HOME_ROWS = { medication: '#medToday', bloodtype: '#bpToday', timeline: '#vsToday', water_drop: '#gluToday', air: '#brToday', wc: '#wcToday' };
 function orderHomeRows() {
   let at = $('#today');
   for (const [id] of orderedTests()) {

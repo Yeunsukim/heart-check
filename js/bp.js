@@ -1,9 +1,9 @@
 // 혈압: 기록하기(사진·말·버튼), 측정 도우미, 특별 점검(7일 집 혈압·양팔 비교·누웠다 일어서기), 그래프, 병원용 요약
 // 판정 기준: 대한고혈압학회 진료지침(진료실 혈압), 집 혈압 평균은 135/85 기준
-import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey, getVessel, addVessel } from './store.js?v=20261208o';
-import { todaySlots, hmText } from './meds.js?v=20261208o';
-import { openPhotoReader } from './bpread.js?v=20261208o';
-import { canListen, listen } from './voice.js?v=20261208o';
+import { getBp, saveBp, getBp7, setBp7, getProfile, getMeds, getMedLog, dayKey, getVessel, addVessel } from './store.js?v=20261208p';
+import { todaySlots, hmText } from './meds.js?v=20261208p';
+import { openPhotoReader } from './bpread.js?v=20261208p';
+import { canListen, listen } from './voice.js?v=20261208p';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -473,7 +473,7 @@ const PREP = [
 const RUN_NAME = { guide: '측정 도우미', arms: '양팔 비교', orth: '누웠다 일어서기', abi: '발목-팔 혈압 비율' };
 function stepsFor(kind) {
   if (kind === 'abi') return [
-    { t: 'check', title: '발목-팔 혈압 비율을 준비해요', img: 'img/abi.svg?v=20261208o', items: ['침대나 바닥에 반듯이 누워서 해요', '바지는 무릎 아래까지 걷고, 양말은 벗어요', '띠는 팔에 쓰던 혈압계 띠 하나로 해요. 팔 → 오른 발목 → 왼 발목 차례로 옮겨 감아요', '발목에 감기 힘들면 가족에게 도와 달라고 하세요'], note: '발목 띠는 복숭아뼈 바로 위(2~3cm)에, 호스가 발등 쪽으로 오게 감아요. 띠가 발목 굵기에 너무 크거나 작으면 값이 틀려요.' },
+    { t: 'check', title: '발목-팔 혈압 비율을 준비해요', img: 'img/abi.svg?v=20261208p', items: ['침대나 바닥에 반듯이 누워서 해요', '바지는 무릎 아래까지 걷고, 양말은 벗어요', '띠는 팔에 쓰던 혈압계 띠 하나로 해요. 팔 → 오른 발목 → 왼 발목 차례로 옮겨 감아요', '발목에 감기 힘들면 가족에게 도와 달라고 하세요'], note: '발목 띠는 복숭아뼈 바로 위(2~3cm)에, 호스가 발등 쪽으로 오게 감아요. 띠가 발목 굵기에 너무 크거나 작으면 값이 틀려요.' },
     { t: 'rest', secs: 300, title: '누워서 5분 쉬어요', sub: '팔과 다리가 심장과 같은 높이에 있어야 해요' },
     { t: 'read', key: 'arm', title: '누운 채로 팔에서 재 주세요', sub: '평소 재는 팔(힘이 있는 쪽)에 감아요' },
     { t: 'wait', secs: 60, title: '띠를 오른쪽 발목에 감아요', sub: '복숭아뼈 위 2~3cm, 호스는 발등 쪽' },
