@@ -1,9 +1,9 @@
 // 호흡: 호흡수 재기(배 위 핸드폰의 움직임), 한 숨에 길게 소리 내기(마이크, 최대 발성 시간),
 // 숨 고르기 연습(1분에 6번, 따라 쉬었는지 점수), 숨찬 정도 점검(mMRC)
 // 측정 중에는 화면을 못 보니 핸드폰이 말로 안내한다.
-import { getKey, setKey, getProfile } from './store.js?v=20261208j';
-import { useSheet, oneOf } from './bp.js?v=20261208j';
-import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208j';
+import { getKey, setKey, getProfile } from './store.js?v=20261208k';
+import { useSheet, oneOf } from './bp.js?v=20261208k';
+import { analyze, judgeBreath, fakeRaw, resample, band, FS, blowAnalyze, fakeBlow } from './breathsig.js?v=20261208k';
 
 const KB = 'hc.breath';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,7 +151,7 @@ function rateRun(box) {
     </div>
     <div class="wave brwave"><canvas id="brWave"></canvas></div>
     <div class="card glass brplace" id="brPlace">
-      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208j" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
+      ${run.pos === 'sit' ? '' : `<img src="img/breath.svg?v=20261208k" width="340" height="190" alt="천장을 보고 누워 배꼽 위에 핸드폰을 올린 모습">`}
       <h3>${P.t}</h3><ol class="steps" style="margin:0">${P.s.map(x => `<li>${x}</li>`).join('')}</ol>
       <p class="hint" style="margin:10px 0 0">핸드폰을 가만히 놓으면 <b>저절로 시작</b>하고, 핸드폰이 <b>말로 안내</b>해요. 화면은 보지 않아도 돼요.</p>
     </div>
@@ -357,6 +357,15 @@ function drawRunResult(box) {
 }
 
 // ── 한 숨에 길게 소리 내기 (최대 발성 시간) ──
+// 마이크 소리 크기 재기. 아이폰 사파리는 소리 길이 스피커까지 이어져 있어야 값이 들어와서,
+// 소리를 0으로 줄인 길로 스피커에 이어 둔다(실제로 소리는 안 남).
+function makeMeter(stream, size = 1024) {
+  unlockSound();
+  const src = actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = actx.createAnalyser(), mute = actx.createGain();
+  mute.gain.value = 0; an.fftSize = size; src.connect(an); an.connect(mute); mute.connect(actx.destination);
+  const buf = new Float32Array(an.fftSize);
+  return { stream, src, level: () => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; return 10 * Math.log10(s / buf.length + 1e-10); } };
+}
 let mic = null;
 function micStop() { try { mic?.stream?.getTracks().forEach(t => t.stop()); mic?.src?.disconnect(); } catch {} mic = null; }
 async function micStart() {
@@ -368,10 +377,7 @@ async function micStart() {
   }
   unlockSound();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  const src = actx.createMediaStreamSource(stream), an = actx.createAnalyser();
-  an.fftSize = 2048; src.connect(an);
-  const buf = new Float32Array(an.fftSize);
-  mic = { stream, src, level: () => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; return 10 * Math.log10(s / buf.length + 1e-10); } };
+  mic = makeMeter(stream, 2048);
 }
 function mptRun(box) {
   run.tries ||= [];
@@ -732,10 +738,7 @@ async function avStart(video) {
   catch { withCam = false; stream = await navigator.mediaDevices.getUserMedia({ audio }); }
   cam = stream;
   if (withCam && video) { video.srcObject = stream; video.play?.().catch(() => {}); }
-  const src = actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), an = actx.createAnalyser();
-  an.fftSize = 1024; src.connect(an);
-  const buf = new Float32Array(an.fftSize);
-  mic = { stream, src, level: () => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; return 10 * Math.log10(s / buf.length + 1e-10); } };
+  mic = makeMeter(stream);
   return withCam ? 'cam' : 'mic';
 }
 // 얼굴·입 맞춤 테두리 (카메라 위에 겹침)
@@ -756,7 +759,7 @@ function blowRun(box) {
       <div class="bclive"><b id="bwSec">0.0</b><small>초</small></div></div>
     <div class="mpbar"><i id="mpLv"></i></div>
     <div class="card glass" id="bwHow" ${run.av ? 'hidden' : ''}>
-      <img src="img/blow.svg?v=20261208j" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
+      <img src="img/blow.svg?v=20261208k" width="340" height="200" alt="입은 손가락 두 개가 세로로 들어갈 만큼 벌리고, 핸드폰은 얼굴 앞에 세워 한 뼘 떨어뜨려 드는 그림" class="bwimg">
       <ol class="steps" style="margin:0">
         <li><b>앉아서</b> 허리를 펴요. 매번 같은 자세로 해요.</li>
         <li>입은 <b>손가락 2개가 세로로 들어갈 만큼</b> 벌려요. 오므리지 않아요.</li>
@@ -786,9 +789,14 @@ async function blowCam(box) {
 }
 function blowGo(box) {
   const B = BLOW[run.kind];
-  $('#bwGo', box).disabled = true;
+  const go = $('#bwGo', box);
+  go.disabled = true;
+  unlockSound();
+  if (!TEST && mic?.stream) { try { mic.src.disconnect(); } catch {} mic = makeMeter(mic.stream, 1024); } // 누를 때마다 새로 이어서 끊긴 소리 길 살리기
   if (TEST) { t0 = performance.now(); avStart(null); }
-  setText(box, '#bwStatus', '조용히… 주변 소리를 재요');
+  // 진행 글을 버튼에도 보여 줘서 "눌렸다"는 걸 알게 함
+  const say = (txt, icon = 'hearing', short = txt) => { setText(box, '#bwStatus', txt); go.innerHTML = `<i class="material-icons">${icon}</i>${short}`; };
+  say('조용히… 주변 소리를 재요', 'hourglass_top');
   const st = { phase: 'quiet', q: [], rec: [] };
   const q0 = clock();
   clearInterval(loop);
@@ -799,9 +807,10 @@ function blowGo(box) {
       st.q.push(lv);
       if (now - q0 > 1.5) {
         const s = [...st.q].sort((a, b) => a - b); st.floor = s[Math.floor(s.length / 2)];
+        if (s[s.length - 1] < -95) return endBlow(box, null, 'dead'); // 마이크 값이 아예 0
         st.phase = 'wait'; st.waitAt = now;
         tone(440, 660, 0.3); buzz(40);
-        setText(box, '#bwStatus', B.go);
+        say(B.go, run.kind === 'blow' ? 'air' : 'record_voice_over', run.kind === 'blow' ? '지금 "후—" 세게 불어요!' : '지금 세게 기침해요!');
       }
       return;
     }
@@ -817,11 +826,17 @@ function blowGo(box) {
     if (now - st.lastLoud > (run.kind === 'cough' ? 0.5 : 0.6) || now - st.startAt > 20) endBlow(box, st);
   }, 20);
 }
-function endBlow(box, st) {
+function endBlow(box, st, why) {
   clearInterval(loop); loop = null;
-  if (!st) { $('#bwNote', box).textContent = '소리가 들리지 않았어요. 핸드폰을 한 뼘 거리로 들고 다시 해 주세요.'; $('#bwGo', box).disabled = false; return; }
+  const reset = () => { const g = $('#bwGo', box); g.disabled = false; g.innerHTML = `<i class="material-icons">replay</i>다시 시작`; };
+  if (!st) {
+    $('#bwNote', box).textContent = why === 'dead'
+      ? '마이크 소리가 들어오지 않아요. "그만하기"를 누르고 처음부터 다시 해 주세요. 그래도 안 되면 다른 앱이 마이크를 쓰고 있지 않은지 봐 주세요.'
+      : '소리가 들리지 않았어요. 핸드폰을 한 뼘 거리로 들고, 신호음이 나면 바로 "후—" 하고 불어 주세요.';
+    return reset();
+  }
   const r = blowAnalyze(st.rec.map(x => ({ t: x.t, db: x.db })), st.floor);
-  if (r.bad) { $('#bwNote', box).textContent = '소리가 너무 작았어요. 다시 해 주세요.'; $('#bwGo', box).disabled = false; return; }
+  if (r.bad) { $('#bwNote', box).textContent = '소리가 너무 작았어요. 다시 해 주세요.'; return reset(); }
   chime(); buzz(50);
   // 잘 된 불기인지 (폐활량 검사의 "받아들일 만한 검사" 조건을 본뜸)
   const warn = run.kind === 'blow'
